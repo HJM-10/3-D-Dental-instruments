@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DNF Trading - Shopping Cart</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-low": "#f3f4f5",
+                        "tertiary-fixed": "#ffdbcd",
+                        "secondary-fixed": "#dbe1ff",
+                        "error": "#ba1a1a",
+                        "secondary-container": "#acbfff",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "inverse-primary": "#b4c5ff",
+                        "on-primary-container": "#eeefff",
+                        "on-tertiary": "#ffffff",
+                        "primary-container": "#2563eb",
+                        "on-error": "#ffffff",
+                        "background": "#f8f9fa",
+                        "tertiary": "#943700",
+                        "inverse-on-surface": "#f0f1f2",
+                        "error-container": "#ffdad6",
+                        "on-secondary": "#ffffff",
+                        "on-surface-variant": "#434655",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-background": "#191c1d",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "primary-fixed": "#dbe1ff",
+                        "on-tertiary-container": "#ffede6",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "on-error-container": "#93000a",
+                        "on-secondary-fixed": "#00174b",
+                        "on-primary-fixed": "#00174b",
+                        "primary": "#004ac6",
+                        "on-secondary-container": "#394c84",
+                        "on-secondary-fixed-variant": "#31447b",
+                        "surface-tint": "#0053db",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "inverse-surface": "#2e3132",
+                        "on-primary": "#ffffff",
+                        "outline": "#737686",
+                        "outline-variant": "#c3c6d7",
+                        "surface": "#f8f9fa",
+                        "on-tertiary-fixed": "#360f00",
+                        "surface-bright": "#f8f9fa",
+                        "tertiary-container": "#bc4800",
+                        "secondary-fixed-dim": "#b4c5ff",
+                        "surface-dim": "#d9dadb",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-high": "#e7e8e9",
+                        "surface-variant": "#e1e3e4",
+                        "secondary": "#495c95",
+                        "surface-container": "#edeeef",
+                        "on-surface": "#191c1d"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Inter", "sans-serif"],
+                        "body": ["Inter", "sans-serif"],
+                        "label": ["Inter", "sans-serif"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f9fa; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e1e3e4; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-on-surface overflow-hidden">
+<!-- SideNavBar Anchor -->
+<aside class="fixed left-0 top-0 h-full w-[260px] z-40 bg-slate-100 dark:bg-slate-900 flex flex-col py-6">
+<div class="px-6 mb-10">
+<h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">DNF Trading</h1>
+</div>
+<nav class="flex-1 px-4 space-y-2">
+<!-- Dashboard -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors font-['Inter'] text-sm font-medium" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Dashboard</span>
+</a>
+<!-- Categories -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors font-['Inter'] text-sm font-medium" href="#">
+<span class="material-symbols-outlined">category</span>
+<span>Categories</span>
+</a>
+<!-- My Orders -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition-colors font-['Inter'] text-sm font-medium" href="#">
+<span class="material-symbols-outlined">shopping_bag</span>
+<span>My Orders</span>
+</a>
+<!-- Cart (ACTIVE) -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-blue-600 dark:text-blue-400 font-semibold border-r-4 border-blue-600 dark:border-blue-400 bg-blue-50/50 dark:bg-blue-900/20 font-['Inter'] text-sm" href="#">
+<span class="material-symbols-outlined">shopping_cart</span>
+<span>Cart</span>
+</a>
+</nav>
+<div class="px-6 pt-6 mt-auto border-t border-slate-200/50">
+<div class="flex items-center gap-3 text-slate-500 text-xs font-medium">
+<span class="material-symbols-outlined text-sm">settings</span>
+<span>Settings</span>
+</div>
+</div>
+</aside>
+<!-- Main Viewport -->
+<div class="ml-[260px] min-h-screen flex flex-col">
+<!-- TopNavBar Anchor -->
+<header class="fixed top-0 right-0 left-[260px] h-[70px] z-50 bg-white/70 dark:bg-slate-950/70 backdrop-blur-2xl flex items-center justify-between px-8 shadow-[0_32px_64px_-15px_rgba(0,74,198,0.05)]">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
+<input class="w-full bg-surface-container-low border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-1 focus:ring-primary outline-none placeholder:text-on-surface-variant/50" placeholder="Search medical equipment..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="relative text-slate-500 hover:text-blue-600 transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<div class="h-8 w-8 rounded-full overflow-hidden bg-surface-container-highest">
+<img alt="User profile avatar" class="w-full h-full object-cover" data-alt="professional portrait of a senior medical technician in a clean laboratory setting with soft focus background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD6Z72ZyGEFw9vkNcWHWmJW91k8Djd0195qpzgJGzQTbepbjaf26glqIZKmk0-tN4cCpK6txncOWORTnzByFN5rq1ytML35C6xRNeaeg14yBTZ7ayv53YcSTYnEgcQOo7UE_4WpRjmM4m1wzg_xWiRkc3mhgQO07Qn32VjT1pI-eSDXYvzAFT13z9SUPXY8NQ75YMLHryoRqQeGGQpltyB_3on4MNOn313CDvag-zwc1Ti2pDnhvzR3NxYJuo2ZNizzl0XYbL0RBPE"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="mt-[70px] p-8 flex gap-8 h-[calc(100vh-70px)] bg-surface">
+<!-- Items Area -->
+<section class="flex-1 flex flex-col min-w-0">
+<div class="mb-8">
+<h2 class="text-3xl font-extrabold tracking-tight text-on-surface mb-2 font-headline">Review Your Cart</h2>
+<p class="text-on-surface-variant text-sm">You have 3 precision instruments pending in your clinical inventory.</p>
+</div>
+<div class="flex-1 overflow-y-auto custom-scrollbar space-y-4 pr-4">
+<!-- Cart Item 1 -->
+<div class="glass-card p-6 rounded-lg shadow-[0_8px_32px_-12px_rgba(0,0,0,0.05)] flex items-center gap-6 border-none transition-transform hover:scale-[0.995]">
+<div class="w-32 h-32 rounded-lg bg-surface-container-low overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="high-tech surgical robotic arm part with sleek silver surfaces and precision sensors in sterile lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcsUWg-x54obJg2kqVBC45urcZiOzLFjpLYKFz_iogHqi8itXyA0VDqinFSlg20evOPooc2tU9CGTreHC1Jmwa0v4oe8SrKuT-89ytShpApvIxVRjmP4_Psi2zfFDoSJg4i5MpTi8NRY6wjn4S14bSuujvPeD9ak8_68W26bkLo0Rlx45zPyF6_pC9ddy2qlO_4E26nQWxY34yzdWhqiUwzclqnco3q_kIi4FPHHpeLdDjRU3_UN5nN6ytlysP8UJMIkqCl60Oe4g"/>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-2">
+<h3 class="text-lg font-bold text-on-surface leading-tight">Quantix-9 Precision Endoscope</h3>
+<span class="text-lg font-bold text-primary font-headline">$1,240.00</span>
+</div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="bg-surface-container px-3 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider text-on-surface-variant">Optics: 4K UHD</span>
+<span class="bg-surface-container px-3 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider text-on-surface-variant">Probe: 3.5mm Flex</span>
+<span class="bg-surface-container px-3 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider text-on-surface-variant">Calibrated: Aug 24</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-4 bg-surface-container-low px-3 py-1.5 rounded-lg">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm">remove</span></button>
+<span class="text-sm font-bold w-4 text-center">1</span>
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm">add</span></button>
+</div>
+<button class="text-primary text-sm font-semibold flex items-center gap-2 hover:underline">
+<span class="material-symbols-outlined text-base">edit</span>
+                                    Edit Specifications
+                                </button>
+</div>
+</div>
+</div>
+<!-- Cart Item 2 -->
+<div class="glass-card p-6 rounded-lg shadow-[0_8px_32px_-12px_rgba(0,0,0,0.05)] flex items-center gap-6 border-none transition-transform hover:scale-[0.995]">
+<div class="w-32 h-32 rounded-lg bg-surface-container-low overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="professional digital cardiac monitoring device with blue backlit screen and complex data readouts on clinical white surface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUlRVTvVnNhE_7yBHsyOln8A3PKp0obeBn4zyfzZoYk9rT_oMQefTG7yYSvyoe7NDUmN2CgxGSdY1wwZ-qS-kbmclBNUfopg_iP_SZyLB7V4yKC9dMZNsJ6fO3Z4Jfbfu_QuXlHq_OAY5_EJq12q7dEgg9Q71mJ__AFTLsnx2zjIEAs8_xA-EbyTCijrzMcTtR4rZNFSz0zDMGR22sU4bo1Qa2BfTia6eYnBnQEXVpJZYxm7Hwq3SB5bT3pAj-ACI-_tLhy7ThmLU"/>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-2">
+<h3 class="text-lg font-bold text-on-surface leading-tight">BioLink ECG Sensor Array</h3>
+<span class="text-lg font-bold text-primary font-headline">$485.50</span>
+</div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="bg-surface-container px-3 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider text-on-surface-variant">Leads: 12-Channel</span>
+<span class="bg-surface-container px-3 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider text-on-surface-variant">Pack: 50 Units</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-4 bg-surface-container-low px-3 py-1.5 rounded-lg">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm">remove</span></button>
+<span class="text-sm font-bold w-4 text-center">2</span>
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm">add</span></button>
+</div>
+<button class="text-primary text-sm font-semibold flex items-center gap-2 hover:underline">
+<span class="material-symbols-outlined text-base">edit</span>
+                                    Edit Specifications
+                                </button>
+</div>
+</div>
+</div>
+<!-- Cart Item 3 -->
+<div class="glass-card p-6 rounded-lg shadow-[0_8px_32px_-12px_rgba(0,0,0,0.05)] flex items-center gap-6 border-none transition-transform hover:scale-[0.995]">
+<div class="w-32 h-32 rounded-lg bg-surface-container-low overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="high-resolution laboratory centrifuge with rotating glass vials and bright digital timer in clean medical lab" src="https://lh3.googleusercontent.com/aida-public/AB6AXuATuIuXcat7xHCS68ErFX58qdfSR0aI7_89s210oTBC455OmgG5pchXo_hlNOhbslUcsrUuMylKnocydLznM7JB9iExngGhtnZIBCAPvKuLHFb0QLs6vf06_LBLhKfeUwgvBbEEu0j3G2kNvI0OSnJ-nz1FdIb7YDlgo1YpY32sf7qCX8_LiJLQxAxouIgbdEe9NC3s2qeRUcm1eXvP5nI0PJTps9amI9oBZrPflXxEWzKh-oy32odsjwMy5diLEcpXBzaDJMGlHYk"/>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-2">
+<h3 class="text-lg font-bold text-on-surface leading-tight">Apex-Spin MicroCentrifuge</h3>
+<span class="text-lg font-bold text-primary font-headline">$2,100.00</span>
+</div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="bg-surface-container px-3 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider text-on-surface-variant">Speed: 15,000 RPM</span>
+<span class="bg-surface-container px-3 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider text-on-surface-variant">Color: Clinical White</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-4 bg-surface-container-low px-3 py-1.5 rounded-lg">
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm">remove</span></button>
+<span class="text-sm font-bold w-4 text-center">1</span>
+<button class="text-on-surface-variant hover:text-primary"><span class="material-symbols-outlined text-sm">add</span></button>
+</div>
+<button class="text-primary text-sm font-semibold flex items-center gap-2 hover:underline">
+<span class="material-symbols-outlined text-base">edit</span>
+                                    Edit Specifications
+                                </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Order Summary Sidebar -->
+<aside class="w-[380px] flex-shrink-0">
+<div class="glass-card sticky top-0 p-8 rounded-lg shadow-[0_32px_64px_-15px_rgba(0,74,198,0.08)] border-none">
+<h3 class="text-xl font-bold mb-8 font-headline text-on-surface">Order Summary</h3>
+<div class="space-y-4 mb-8">
+<div class="flex justify-between text-sm">
+<span class="text-on-surface-variant">Subtotal</span>
+<span class="text-on-surface font-semibold">$5,311.00</span>
+</div>
+<div class="flex justify-between text-sm">
+<span class="text-on-surface-variant">Medical Logistics Tax (5%)</span>
+<span class="text-on-surface font-semibold">$265.55</span>
+</div>
+<div class="flex justify-between text-sm">
+<span class="text-on-surface-variant">Insured Cold-Chain Shipping</span>
+<span class="text-on-surface font-semibold">$45.00</span>
+</div>
+<div class="pt-4 border-t border-outline-variant/20 flex justify-between">
+<span class="text-lg font-bold text-on-surface">Total</span>
+<div class="text-right">
+<span class="text-2xl font-extrabold text-primary block leading-none">$5,621.55</span>
+<span class="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold">USD</span>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<div class="p-4 bg-surface-container-low rounded-lg">
+<div class="flex items-center gap-2 mb-2 text-primary">
+<span class="material-symbols-outlined text-lg">local_shipping</span>
+<span class="text-xs font-bold uppercase tracking-wide">Delivery Estimates</span>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+                                Standard delivery within **3-5 business days**. Express medical courier available at checkout.
+                            </p>
+</div>
+<button class="w-full py-4 bg-gradient-to-r from-primary to-primary-container text-on-primary rounded-lg font-bold text-base shadow-[0_8px_20px_-4px_rgba(0,74,198,0.3)] hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-3">
+<span>Place Order</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+<button class="w-full py-3 border border-outline-variant/20 text-primary rounded-lg font-semibold text-sm hover:bg-primary/5 transition-colors">
+                            Continue Browsing Catalog
+                        </button>
+</div>
+<div class="mt-8 flex items-center justify-center gap-4 opacity-40 grayscale">
+<span class="material-symbols-outlined text-2xl">verified_user</span>
+<span class="material-symbols-outlined text-2xl">credit_card</span>
+<span class="material-symbols-outlined text-2xl">security</span>
+</div>
+</div>
+</aside>
+</main>
+</div>
+</body></html>

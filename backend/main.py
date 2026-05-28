@@ -1,0 +1,31 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from database import engine, Base
+import models
+from routes import auth_routes, category_routes, product_routes, cart_routes, order_routes, user_routes, analytics_routes
+
+# Create tables
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="DNF Trading API")
+
+# Setup CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # In production, replace with frontend URL
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth_routes.router)
+app.include_router(category_routes.router)
+app.include_router(product_routes.router)
+app.include_router(cart_routes.router)
+app.include_router(order_routes.router)
+app.include_router(user_routes.router)
+app.include_router(analytics_routes.router)
+
+@app.get("/")
+def read_root():
+    return {"message": "Welcome to DNF Trading API"}

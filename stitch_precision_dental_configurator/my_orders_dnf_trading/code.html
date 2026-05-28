@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-low": "#f3f4f5",
+                        "tertiary-fixed": "#ffdbcd",
+                        "secondary-fixed": "#dbe1ff",
+                        "error": "#ba1a1a",
+                        "secondary-container": "#acbfff",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "inverse-primary": "#b4c5ff",
+                        "on-primary-container": "#eeefff",
+                        "on-tertiary": "#ffffff",
+                        "primary-container": "#2563eb",
+                        "on-error": "#ffffff",
+                        "background": "#f8f9fa",
+                        "tertiary": "#943700",
+                        "inverse-on-surface": "#f0f1f2",
+                        "error-container": "#ffdad6",
+                        "on-secondary": "#ffffff",
+                        "on-surface-variant": "#434655",
+                        "surface-container-highest": "#e1e3e4",
+                        "on-background": "#191c1d",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "primary-fixed": "#dbe1ff",
+                        "on-tertiary-container": "#ffede6",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "on-error-container": "#93000a",
+                        "on-secondary-fixed": "#00174b",
+                        "on-primary-fixed": "#00174b",
+                        "primary": "#004ac6",
+                        "on-secondary-container": "#394c84",
+                        "on-secondary-fixed-variant": "#31447b",
+                        "surface-tint": "#0053db",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "inverse-surface": "#2e3132",
+                        "on-primary": "#ffffff",
+                        "outline": "#737686",
+                        "outline-variant": "#c3c6d7",
+                        "surface": "#f8f9fa",
+                        "on-tertiary-fixed": "#360f00",
+                        "surface-bright": "#f8f9fa",
+                        "tertiary-container": "#bc4800",
+                        "secondary-fixed-dim": "#b4c5ff",
+                        "surface-dim": "#d9dadb",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-high": "#e7e8e9",
+                        "surface-variant": "#e1e3e4",
+                        "secondary": "#495c95",
+                        "surface-container": "#edeeef",
+                        "on-surface": "#191c1d"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "1rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Inter"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body min-h-screen">
+<!-- SideNavBar (Authority: JSON & Design System) -->
+<aside class="fixed left-0 top-0 h-full w-[260px] z-40 bg-surface-container-low flex flex-col py-6">
+<div class="px-8 mb-10">
+<h1 class="text-xl font-bold tracking-tight text-slate-900">DNF Trading</h1>
+</div>
+<nav class="flex-1 space-y-1 px-4">
+<!-- Dashboard -->
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-900 hover:bg-slate-200/50 transition-colors font-['Inter'] text-sm font-medium rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<!-- Categories -->
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-900 hover:bg-slate-200/50 transition-colors font-['Inter'] text-sm font-medium rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="category">category</span>
+<span>Categories</span>
+</a>
+<!-- My Orders (Active State) -->
+<a class="flex items-center gap-3 px-4 py-3 text-blue-600 font-semibold border-r-4 border-blue-600 bg-blue-50/50 font-['Inter'] text-sm rounded-lg scale-[0.98] transition-transform duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="shopping_bag" style="font-variation-settings: 'FILL' 1;">shopping_bag</span>
+<span>My Orders</span>
+</a>
+<!-- Cart -->
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-900 hover:bg-slate-200/50 transition-colors font-['Inter'] text-sm font-medium rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="shopping_cart">shopping_cart</span>
+<span>Cart</span>
+</a>
+</nav>
+<div class="mt-auto px-8 pt-6">
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface-container-lowest shadow-sm">
+<img alt="User Avatar" class="w-8 h-8 rounded-full bg-secondary-fixed" data-alt="close-up portrait of a professional medical equipment buyer with a clean aesthetic and soft clinical lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_j5o6DxFe16-Cy6z-oh2wzTL9WwhdrT2jzGiBKzosTSojas0kDl9UmcrsC8UsyV4e7I3ZL_uWK05mN4C7v3iM6NOGdDQYdCdver9mypBk17593y7Gl66kRHiC71ptGu-QNd9vSmDcW87mwTyT3QhjQtobl0Ct6T9mXDJ609AZTH-nrrP7x7cmMFIsYckea19ONXT_Av3Vyq9E6V_aD27sZsySAQBJvz2nebBPzcAyCfbEqE4_OtIZwy2XaU3Mp478L25RaA0hR04"/>
+<div class="overflow-hidden">
+<p class="text-xs font-bold truncate">Dr. Julian Vance</p>
+<p class="text-[10px] text-on-surface-variant truncate">Procurement Officer</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- TopNavBar (Authority: JSON & Design System) -->
+<header class="fixed top-0 right-0 left-[260px] h-[70px] z-50 bg-white/70 backdrop-blur-2xl flex items-center justify-between px-8 w-full shadow-[0_32px_64px_-15px_rgba(0,74,198,0.05)]">
+<div class="flex items-center flex-1 max-w-xl">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
+<input class="w-full bg-surface-container-low border-none rounded-lg py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-primary/20" placeholder="Search medical supplies, orders, or SKUs..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="relative text-slate-500 hover:text-blue-600 transition-colors flex items-center">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute -top-1 -right-1 w-2 h-2 bg-tertiary rounded-full"></span>
+</button>
+<div class="h-6 w-[1px] bg-outline-variant/20"></div>
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">DT</div>
+<span class="text-sm font-medium text-on-surface">Admin Portal</span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="pl-[260px] pt-[70px] min-h-screen">
+<div class="max-w-6xl mx-auto p-10">
+<!-- Header Section -->
+<div class="mb-10">
+<span class="text-primary font-semibold text-xs tracking-widest uppercase mb-2 block">Order Management</span>
+<h2 class="text-4xl font-extrabold text-on-surface tracking-tight mb-2">My Orders</h2>
+<p class="text-on-surface-variant max-w-2xl">Track and manage your global medical supply shipments. Precision logistics for clinical excellence.</p>
+</div>
+<!-- Dashboard Stats Bento (Asymmetric) -->
+<div class="grid grid-cols-12 gap-6 mb-12">
+<div class="col-span-8 glass-card rounded-lg p-8 shadow-[0_32px_64px_-15px_rgba(0,74,198,0.04)] border border-white/40">
+<div class="flex justify-between items-start mb-8">
+<div>
+<h3 class="text-lg font-bold text-on-surface mb-1">Logistics Overview</h3>
+<p class="text-sm text-on-surface-variant">Active transit performance across territories.</p>
+</div>
+<span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-bold tracking-tight">Real-time Sync</span>
+</div>
+<div class="grid grid-cols-3 gap-8">
+<div class="flex flex-col">
+<span class="text-3xl font-extrabold text-primary mb-1">12</span>
+<span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider">In Production</span>
+</div>
+<div class="flex flex-col border-l border-outline-variant/20 pl-8">
+<span class="text-3xl font-extrabold text-primary mb-1">04</span>
+<span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider">In Transit</span>
+</div>
+<div class="flex flex-col border-l border-outline-variant/20 pl-8">
+<span class="text-3xl font-extrabold text-tertiary mb-1">01</span>
+<span class="text-xs font-medium text-on-surface-variant uppercase tracking-wider">Action Required</span>
+</div>
+</div>
+</div>
+<div class="col-span-4 bg-primary-container text-on-primary-container rounded-lg p-8 relative overflow-hidden flex flex-col justify-between">
+<div class="z-10">
+<h3 class="font-bold text-lg mb-2">Priority Shipping</h3>
+<p class="text-sm opacity-80 leading-relaxed">Your next delivery is expected on Friday, Oct 27th.</p>
+</div>
+<div class="z-10">
+<button class="bg-white text-primary px-4 py-2 rounded-lg text-xs font-bold hover:scale-105 transition-transform">View Shipment Details</button>
+</div>
+<div class="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
+</div>
+</div>
+<!-- Order Cards List -->
+<div class="space-y-6">
+<!-- Order Card 1 (Active/Shipped) -->
+<div class="bg-surface-container-lowest rounded-lg p-8 shadow-sm transition-all hover:shadow-[0_20px_40px_-10px_rgba(0,0,0,0.05)] border border-transparent hover:border-outline-variant/20 group">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+<div class="flex items-start gap-6">
+<div class="w-16 h-16 rounded-lg bg-surface-container-low overflow-hidden flex items-center justify-center p-3">
+<img alt="Product Image" class="w-full h-full object-contain" data-alt="minimalist white cardboard shipping box with clinical blue branding on a clean studio background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCnWZOE9ullyI6unG8JK6HEgoDG60n3jfRvpCtVoaU20sxWRPtNSWZ80unFVQZGnIj0fEkz7O1MMbgNGSIQAo2BdkRYa82RoZCfrXtnyArPXZ8SDrN1m3uRHOyTcfX2MkiiE-AIyetq5xaw0sO71ntsEGHZnb5T2SJn5eGoxfeGMb0CGikFZjTrvcpkfDe-7o6DkNtU9MTiXHP8wrVf5SFH1iNXG7Ph7W5y-mBgZQ6zT4J2PRPQWIK9GNS5X-K3CQ1Ia73COzH2YV4"/>
+</div>
+<div>
+<div class="flex items-center gap-3 mb-1">
+<span class="text-lg font-bold text-on-surface">Order #DNF-82910</span>
+<span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded uppercase">Shipped</span>
+</div>
+<p class="text-sm text-on-surface-variant">Placed on Oct 12, 2023 • 3 Items Summary: Diagnostic Kits, Medical Tape...</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-sm font-semibold text-primary px-5 py-2.5 rounded-lg border border-outline-variant/20 hover:bg-surface-container-low transition-colors">Details</button>
+<button class="text-sm font-bold text-white px-6 py-2.5 rounded-lg bg-gradient-to-r from-primary to-primary-container hover:shadow-lg transition-all">Track Order</button>
+</div>
+</div>
+<!-- Timeline/Progress Indicator -->
+<div class="relative pt-1">
+<div class="flex mb-4 items-center justify-between">
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-primary z-10 border-4 border-surface-container-lowest ring-4 ring-primary/10"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-primary">Pending</span>
+</div>
+<div class="h-[2px] flex-1 bg-primary -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-primary z-10 border-4 border-surface-container-lowest ring-4 ring-primary/10"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-primary">In Production</span>
+</div>
+<div class="h-[2px] flex-1 bg-primary -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-6 h-6 rounded-full bg-primary z-10 border-4 border-surface-container-lowest shadow-md flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[12px]" data-icon="local_shipping" style="font-variation-settings: 'FILL' 1;">local_shipping</span>
+</div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-1 text-primary">Shipped</span>
+</div>
+<div class="h-[2px] flex-1 bg-surface-container-high -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-surface-container-high z-10 border-4 border-surface-container-lowest"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-on-surface-variant">Delivered</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Order Card 2 (In Production) -->
+<div class="bg-surface-container-lowest rounded-lg p-8 shadow-sm transition-all hover:shadow-[0_20px_40px_-10px_rgba(0,0,0,0.05)] border border-transparent hover:border-outline-variant/20 group">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+<div class="flex items-start gap-6">
+<div class="w-16 h-16 rounded-lg bg-surface-container-low overflow-hidden flex items-center justify-center p-3">
+<img alt="Product Image" class="w-full h-full object-contain" data-alt="close-up of high-precision medical stethoscope head on a sterile white surface with soft blue shadows" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDnWNYfbEzYRB-cUd1y27PpyG5nPtoi1VT_I1hSRQ01bAkA4hmUsCoaDAvHQe-rlmcm78009BH--N2xQHhgKFCm1HWnNC1ru50Nsn_G1_seskJBj4l-2IBS67yZZXVcrfBjXkrIOPlLCczEFcBgDMLC7aE4IcHuX0B4jBHCPLTjFyPOA3FtmfamGWYJt66PdOHk0cFQRxuIGUgyCtli37a7JSpAIwiZwMou3ngZqJgJ_P0Q_ZHsr5NrF8kD3837GXMB_7V2wmuWnQY"/>
+</div>
+<div>
+<div class="flex items-center gap-3 mb-1">
+<span class="text-lg font-bold text-on-surface">Order #DNF-82914</span>
+<span class="px-2 py-0.5 bg-tertiary-fixed text-on-tertiary-fixed-variant text-[10px] font-bold rounded uppercase">In Production</span>
+</div>
+<p class="text-sm text-on-surface-variant">Placed on Oct 18, 2023 • 1 Item Summary: Clinical Stethoscope Pro v2</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-sm font-semibold text-primary px-5 py-2.5 rounded-lg border border-outline-variant/20 hover:bg-surface-container-low transition-colors">Details</button>
+<button class="text-sm font-bold text-white px-6 py-2.5 rounded-lg bg-gradient-to-r from-primary to-primary-container hover:shadow-lg transition-all">Track Order</button>
+</div>
+</div>
+<!-- Timeline/Progress Indicator -->
+<div class="relative pt-1">
+<div class="flex mb-4 items-center justify-between">
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-primary z-10 border-4 border-surface-container-lowest ring-4 ring-primary/10"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-primary">Pending</span>
+</div>
+<div class="h-[2px] flex-1 bg-primary -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-6 h-6 rounded-full bg-primary z-10 border-4 border-surface-container-lowest shadow-md flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[12px]" data-icon="precision_manufacturing" style="font-variation-settings: 'FILL' 1;">precision_manufacturing</span>
+</div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-1 text-primary">In Production</span>
+</div>
+<div class="h-[2px] flex-1 bg-surface-container-high -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-surface-container-high z-10 border-4 border-surface-container-lowest"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-on-surface-variant">Shipped</span>
+</div>
+<div class="h-[2px] flex-1 bg-surface-container-high -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-surface-container-high z-10 border-4 border-surface-container-lowest"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-on-surface-variant">Delivered</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Order Card 3 (Pending) -->
+<div class="bg-surface-container-lowest rounded-lg p-8 shadow-sm transition-all hover:shadow-[0_20px_40px_-10px_rgba(0,0,0,0.05)] border border-transparent hover:border-outline-variant/20 group">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+<div class="flex items-start gap-6">
+<div class="w-16 h-16 rounded-lg bg-surface-container-low overflow-hidden flex items-center justify-center p-3">
+<img alt="Product Image" class="w-full h-full object-contain" data-alt="minimalist icon of a hospital building in clinical blue and white 3d render style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzOYayNjF8V5eNf0FVRjsQ5MS-0bqyX6wrIk92YApOCtg_hAYyW45upYKPnZQ8JDqm4g9A6HZWU9iapsAV638WaqEdHtaGHJKbSo_FB26ruL7WA9lGTX3fwN4au64DhzrByneVmD4TETii6AvAqYqsaCQp2KVxQEej7yfn_u-tbss7xxjloz5OvZN4nYD1ppsbBVUEB7BclDTAXKZaRDePlUS6RULvZ5Lu8epeX-og8W4UuhICFVVUyHv_4aUO_EkYX1NXZYvONk4"/>
+</div>
+<div>
+<div class="flex items-center gap-3 mb-1">
+<span class="text-lg font-bold text-on-surface">Order #DNF-83002</span>
+<span class="px-2 py-0.5 bg-surface-container-high text-on-surface-variant text-[10px] font-bold rounded uppercase">Pending Approval</span>
+</div>
+<p class="text-sm text-on-surface-variant">Placed on Oct 24, 2023 • 12 Items Summary: Disposable Gowns, Sterile Gloves...</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-sm font-semibold text-primary px-5 py-2.5 rounded-lg border border-outline-variant/20 hover:bg-surface-container-low transition-colors">Details</button>
+<button class="text-sm font-bold text-white px-6 py-2.5 rounded-lg bg-gradient-to-r from-primary to-primary-container hover:shadow-lg transition-all">Track Order</button>
+</div>
+</div>
+<!-- Timeline/Progress Indicator -->
+<div class="relative pt-1">
+<div class="flex mb-4 items-center justify-between">
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-6 h-6 rounded-full bg-primary z-10 border-4 border-surface-container-lowest shadow-md flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-[12px]" data-icon="pending" style="font-variation-settings: 'FILL' 1;">pending</span>
+</div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-1 text-primary">Pending</span>
+</div>
+<div class="h-[2px] flex-1 bg-surface-container-high -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-surface-container-high z-10 border-4 border-surface-container-lowest"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-on-surface-variant">In Production</span>
+</div>
+<div class="h-[2px] flex-1 bg-surface-container-high -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-surface-container-high z-10 border-4 border-surface-container-lowest"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-on-surface-variant">Shipped</span>
+</div>
+<div class="h-[2px] flex-1 bg-surface-container-high -mt-6"></div>
+<div class="flex flex-col items-center flex-1 relative">
+<div class="w-4 h-4 rounded-full bg-surface-container-high z-10 border-4 border-surface-container-lowest"></div>
+<span class="text-[10px] font-bold uppercase tracking-tighter mt-2 text-on-surface-variant">Delivered</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Empty State / Footer Call to Action -->
+<div class="mt-16 text-center py-12 border-2 border-dashed border-outline-variant/30 rounded-lg">
+<span class="material-symbols-outlined text-4xl text-outline-variant mb-4" data-icon="add_shopping_cart">add_shopping_cart</span>
+<h4 class="text-xl font-bold text-on-surface mb-2">Need to restock?</h4>
+<p class="text-on-surface-variant mb-8 text-sm max-w-xs mx-auto">Access our global trading catalog to source premium medical-grade equipment and supplies.</p>
+<button class="bg-primary text-white font-bold px-8 py-3 rounded-lg hover:bg-primary-container transition-colors text-sm">Browse Categories</button>
+</div>
+</div>
+</main>
+</body></html>
