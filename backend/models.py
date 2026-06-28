@@ -9,13 +9,14 @@ class User(Base):
     name = Column(String, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     password = Column(String, nullable=False)
-    role = Column(String, default="user") # "admin" or "user"
+    role = Column(String, default="user") # "super_admin", "admin", or "user"
     profile_image = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     carts = relationship("Cart", back_populates="user")
     orders = relationship("Order", back_populates="user")
     analytics = relationship("Analytics", back_populates="user")
+    product_engagements = relationship("ProductEngagement", back_populates="user")
 
 class Category(Base):
     __tablename__ = "categories"
@@ -45,6 +46,7 @@ class Product(Base):
     cart_items = relationship("CartItem", back_populates="product")
     order_items = relationship("OrderItem", back_populates="product")
     analytics = relationship("Analytics", back_populates="product")
+    engagements = relationship("ProductEngagement", back_populates="product")
 
 class ProductConfiguration(Base):
     __tablename__ = "product_configurations"
@@ -108,3 +110,18 @@ class Analytics(Base):
     
     user = relationship("User", back_populates="analytics")
     product = relationship("Product", back_populates="analytics")
+
+class ProductEngagement(Base):
+    __tablename__ = "product_engagements"
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    session_id = Column(String, nullable=True, index=True)
+    interaction_type = Column(String, nullable=False, index=True)
+    view_started_at = Column(DateTime, nullable=True)
+    view_ended_at = Column(DateTime, nullable=True)
+    duration_seconds = Column(Float, default=0.0)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+    product = relationship("Product", back_populates="engagements")
+    user = relationship("User", back_populates="product_engagements")

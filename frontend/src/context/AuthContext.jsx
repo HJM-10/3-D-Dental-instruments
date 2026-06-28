@@ -13,7 +13,27 @@ export const AuthProvider = ({ children }) => {
     if (token && savedUser) {
       setUser(JSON.parse(savedUser));
     }
-    setLoading(false);
+
+    const refreshUser = async () => {
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await api.get('/auth/me');
+        localStorage.setItem('user', JSON.stringify(response.data));
+        setUser(response.data);
+      } catch {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    refreshUser();
   }, []);
 
   const login = async (email, password) => {

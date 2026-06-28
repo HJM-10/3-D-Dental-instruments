@@ -15,7 +15,7 @@ def create_default_admin():
             name="Admin User",
             email=admin_email,
             password=hashed_password,
-            role="admin"
+            role="super_admin"
         )
         db.add(admin_user)
         db.commit()
@@ -26,9 +26,14 @@ def create_default_admin():
         db.add(admin_cart)
         db.commit()
         
-        print("Default admin created: admin@gmail.com / admin123")
+        print("Default super admin created: admin@gmail.com / admin123")
     else:
-        print("Admin user already exists.")
+        if admin_user.role != "super_admin":
+            admin_user.role = "super_admin"
+            db.commit()
+            print("Existing admin@gmail.com promoted to super admin.")
+        else:
+            print("Super admin user already exists.")
     
     db.close()
 

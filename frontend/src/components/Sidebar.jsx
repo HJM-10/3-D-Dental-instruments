@@ -5,6 +5,7 @@ import { LayoutDashboard, ShoppingBag, ShoppingCart, Settings, Users, Box, BarCh
 
 const Sidebar = ({ isOpen, setIsOpen }) => {
   const { user } = useContext(AuthContext);
+  const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
   
   if (!user) return null;
 
@@ -30,18 +31,20 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
           <Box size={20} /> Categories
         </NavLink>
         
-        {user.role === 'admin' && (
+        {isAdminRole && (
           <>
-            <NavLink to="/users" onClick={() => setIsOpen(false)} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
-              <Users size={20} /> Users
-            </NavLink>
+            {user.role === 'super_admin' && (
+              <NavLink to="/users" onClick={() => setIsOpen(false)} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
+                <Users size={20} /> Users
+              </NavLink>
+            )}
             <NavLink to="/analytics" onClick={() => setIsOpen(false)} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
               <BarChart3 size={20} /> Analytics
             </NavLink>
           </>
         )}
         
-        {user.role !== 'admin' && (
+        {!isAdminRole && (
           <NavLink to="/cart" onClick={() => setIsOpen(false)} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
             <ShoppingCart size={20} /> Cart
           </NavLink>

@@ -50,7 +50,7 @@ def create_order(db: Session = Depends(get_db), current_user: models.User = Depe
 
 @router.get("/", response_model=List[schemas.OrderResponse])
 def get_orders(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
-    if current_user.role == "admin":
+    if current_user.role in {"admin", "super_admin"}:
         return db.query(models.Order).all()
     return db.query(models.Order).filter(models.Order.user_id == current_user.id).all()
 

@@ -131,3 +131,11 @@ class AnalyticsResponse(BaseModel):
     timestamp: datetime
     class Config:
         from_attributes = True
+
+class ProductEngagementCreate(BaseModel):
+    product_id: int
+    session_id: Optional[str] = None
+    interaction_type: str
+    view_started_at: Optional[datetime] = None
+    view_ended_at: Optional[datetime] = None
+    duration_seconds: float = 0.0

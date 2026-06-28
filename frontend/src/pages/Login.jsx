@@ -1,6 +1,6 @@
-import React, { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import Footer from '../components/Footer';
 
@@ -11,6 +11,7 @@ const Login = () => {
   const [name, setName] = useState('');
   const { login, signup } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Initialize theme from local storage or default to dark
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
@@ -32,9 +33,13 @@ const Login = () => {
       } else {
         await signup(name, email, password);
       }
-      navigate('/dashboard');
+      navigate(location.state?.returnTo || '/dashboard', {
+        replace: true,
+        state: location.state?.returnState || null,
+      });
     } catch (error) {
-      alert('Authentication failed');
+      const message = error.response?.data?.detail || error.message || 'Authentication failed';
+      alert(message);
     }
   };
 

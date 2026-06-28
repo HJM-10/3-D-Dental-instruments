@@ -7,11 +7,12 @@ const BottomNav = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = React.useContext(AuthContext);
+  const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
 
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: Home },
     { path: '/categories', label: 'Catalog', icon: Grid },
-    ...(user?.role !== 'admin' ? [{ path: '/cart', label: 'Cart', icon: ShoppingCart }] : []),
+    ...(!isAdminRole ? [{ path: '/cart', label: 'Cart', icon: ShoppingCart }] : []),
     { path: '/orders', label: 'Orders', icon: Clock },
   ];
 

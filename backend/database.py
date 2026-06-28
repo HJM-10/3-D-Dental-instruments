@@ -1,9 +1,12 @@
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-DB_URL = "postgresql://dnf:dnf123@localhost/dnf_trd"
+DB_URL = os.getenv("DATABASE_URL", "postgresql://dnf:dnf123@localhost/dnf_trd")
 
-engine = create_engine(DB_URL)
+engine_args = {"connect_args": {"check_same_thread": False}} if DB_URL.startswith("sqlite") else {}
+engine = create_engine(DB_URL, **engine_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

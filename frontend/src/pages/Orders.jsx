@@ -7,6 +7,7 @@ const Orders = () => {
   const { user } = useContext(AuthContext);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
 
   useEffect(() => {
     fetchOrders();
@@ -72,8 +73,8 @@ const Orders = () => {
   return (
     <div className="animate-fade-in" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ marginBottom: '2rem' }}>
-        <h2 className="text-gradient" style={{ fontSize: '2.5rem' }}>{user.role === 'admin' ? 'All Orders' : 'My Orders'}</h2>
-        <p style={{ color: 'var(--text-muted)' }}>{user.role === 'admin' ? 'Manage and fulfill customer orders.' : 'Review your order history and status.'}</p>
+        <h2 className="text-gradient" style={{ fontSize: '2.5rem' }}>{isAdminRole ? 'All Orders' : 'My Orders'}</h2>
+        <p style={{ color: 'var(--text-muted)' }}>{isAdminRole ? 'Manage and fulfill customer orders.' : 'Review your order history and status.'}</p>
       </div>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -81,18 +82,18 @@ const Orders = () => {
           <thead>
             <tr style={{ background: 'var(--bg-base)' }}>
               <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Order ID</th>
-              {user.role === 'admin' && <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Customer ID</th>}
+              {isAdminRole && <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Customer ID</th>}
               <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Items</th>
               <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Total</th>
               <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Status</th>
-              {user.role === 'admin' && <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Action</th>}
+              {isAdminRole && <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Action</th>}
             </tr>
           </thead>
           <tbody>
             {orders.map(order => (
               <tr key={order.id} style={{ borderTop: '1px solid var(--border-color)' }}>
                 <td style={{ padding: '1.5rem', fontWeight: 600 }}>ORD-{order.id.toString().padStart(4, '0')}</td>
-                {user.role === 'admin' && <td style={{ padding: '1.5rem', color: 'var(--text-muted)' }}>USR-{order.user_id}</td>}
+                {isAdminRole && <td style={{ padding: '1.5rem', color: 'var(--text-muted)' }}>USR-{order.user_id}</td>}
                 <td style={{ padding: '1.5rem', color: 'var(--text-muted)' }}>
                   {order.items.length} items
                   <div style={{ fontSize: '0.75rem', marginTop: '0.25rem', opacity: 0.7 }}>
@@ -117,7 +118,7 @@ const Orders = () => {
                     {getStatusIcon(order.status)} {order.status}
                   </span>
                 </td>
-                {user.role === 'admin' && (
+                {isAdminRole && (
                   <td style={{ padding: '1.5rem', textAlign: 'right' }}>
                     <select 
                       className="input-field"

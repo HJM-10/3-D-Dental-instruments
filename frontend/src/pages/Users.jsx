@@ -1,31 +1,67 @@
-import React, { useState, useEffect, useContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ShieldCheck, User, UserCheck, X } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import api from '../services/api';
-import { Users as UsersIcon, Shield, User, ShieldCheck } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+
+const roleMeta = {
+  super_admin: {
+    label: 'Super Admin',
+    icon: ShieldCheck,
+    color: '#a855f7',
+    bg: 'rgba(168, 85, 247, 0.12)',
+  },
+  admin: {
+    label: 'Admin',
+    icon: ShieldCheck,
+    color: 'var(--secondary-color)',
+    bg: 'rgba(139, 92, 246, 0.12)',
+  },
+  user: {
+    label: 'Client',
+    icon: User,
+    color: 'var(--accent-color)',
+    bg: 'rgba(16, 185, 129, 0.12)',
+  },
+};
 
 const Users = () => {
   const { user } = useContext(AuthContext);
   const [usersList, setUsersList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [updatingUserId, setUpdatingUserId] = useState(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (user?.role !== 'admin') {
-      navigate('/dashboard');
-      return;
-    }
-    fetchUsers();
-  }, [user, navigate]);
+  const isSuperAdmin = user?.role === 'super_admin';
 
   const fetchUsers = async () => {
     try {
       const res = await api.get('/users/');
       setUsersList(res.data);
     } catch (e) {
-      console.error("Failed to fetch users", e);
+      console.error('Failed to fetch users', e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      navigate('/dashboard');
+      return;
+    }
+    fetchUsers();
+  }, [isSuperAdmin, navigate]);
+
+  const updateRole = async (targetUserId, role) => {
+    setUpdatingUserId(targetUserId);
+    try {
+      await api.put(`/users/${targetUserId}/role`, { role });
+      await fetchUsers();
+    } catch (e) {
+      alert(e.response?.data?.detail || 'Failed to update user role');
+    } finally {
+      setUpdatingUserId(null);
     }
   };
 
@@ -34,15 +70,28 @@ const Users = () => {
   }
 
   return (
-    <div className="animate-fade-in" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ marginBottom: '2rem' }}>
-        <h2 className="text-gradient" style={{ fontSize: '2.5rem' }}>Users Management</h2>
-        <p style={{ color: 'var(--text-muted)' }}>Monitor and manage clients and administrators.</p>
+    <div className="animate-fade-in" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap' }}>
+        <div>
+          <h2 className="text-gradient" style={{ fontSize: '2.5rem' }}>Users Management</h2>
+          <p style={{ color: 'var(--text-muted)' }}>
+            Manually promote or demote administrator access.
+          </p>
+        </div>
+
+        {isSuperAdmin && (
+          <div className="card" style={{ padding: '1rem 1.25rem', minWidth: '210px' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase' }}>Admins</div>
+            <div style={{ color: 'var(--primary-color)', fontSize: '2rem', fontWeight: 800, lineHeight: 1.1 }}>
+              {usersList.filter((u) => u.role === 'admin').length}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         <div className="table-wrapper">
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '600px' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: isSuperAdmin ? '820px' : '640px' }}>
             <thead>
               <tr style={{ background: 'var(--bg-base)' }}>
                 <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Profile</th>
@@ -50,45 +99,73 @@ const Users = () => {
                 <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Email</th>
                 <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Role</th>
                 <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Joined</th>
+                {isSuperAdmin && <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Access</th>}
               </tr>
             </thead>
             <tbody>
-              {usersList.map((u, index) => (
-                <tr key={u.id} style={{ borderTop: index === 0 ? 'none' : '1px solid var(--border-color)' }}>
-                  <td style={{ padding: '1rem 1.5rem' }}>
-                    {u.profile_image ? (
-                      <img src={u.profile_image} alt={u.name} style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }} />
-                    ) : (
-                      <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--bg-base)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                        <User size={20} />
-                      </div>
+              {usersList.map((listedUser, index) => {
+                const meta = roleMeta[listedUser.role] || roleMeta.user;
+                const RoleIcon = meta.icon;
+                const isSelf = listedUser.id === user?.id;
+
+                return (
+                  <tr key={listedUser.id} style={{ borderTop: index === 0 ? 'none' : '1px solid var(--border-color)' }}>
+                    <td style={{ padding: '1rem 1.5rem' }}>
+                      {listedUser.profile_image ? (
+                        <img src={listedUser.profile_image} alt={listedUser.name} style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }} />
+                      ) : (
+                        <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--bg-base)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                          <User size={20} />
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: '1rem 1.5rem', fontWeight: 600 }}>{listedUser.name}</td>
+                    <td style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)' }}>{listedUser.email}</td>
+                    <td style={{ padding: '1rem 1.5rem' }}>
+                      <span style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.375rem',
+                        padding: '0.375rem 0.75rem',
+                        borderRadius: '9999px',
+                        fontSize: '0.75rem',
+                        fontWeight: 800,
+                        color: meta.color,
+                        backgroundColor: meta.bg,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                        whiteSpace: 'nowrap',
+                      }}>
+                        <RoleIcon size={14} />
+                        {meta.label}
+                      </span>
+                    </td>
+                    <td style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+                      {new Date(listedUser.created_at).toLocaleDateString()}
+                    </td>
+                    {isSuperAdmin && (
+                      <td style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>
+                        {listedUser.role === 'super_admin' || isSelf ? (
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 700 }}>Protected</span>
+                        ) : (
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            {listedUser.role === 'user' && (
+                              <button className="btn btn-secondary" disabled={updatingUserId === listedUser.id} onClick={() => updateRole(listedUser.id, 'admin')} style={{ padding: '0.5rem 0.75rem' }}>
+                                <UserCheck size={16} /> Make admin
+                              </button>
+                            )}
+                            {listedUser.role === 'admin' && (
+                              <button className="btn btn-secondary" disabled={updatingUserId === listedUser.id} onClick={() => updateRole(listedUser.id, 'user')} style={{ padding: '0.5rem 0.75rem' }}>
+                                <X size={16} /> Remove admin
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
                     )}
-                  </td>
-                  <td style={{ padding: '1rem 1.5rem', fontWeight: 600 }}>{u.name}</td>
-                  <td style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)' }}>{u.email}</td>
-                  <td style={{ padding: '1rem 1.5rem' }}>
-                    <span style={{ 
-                      display: 'inline-flex', 
-                      alignItems: 'center', 
-                      gap: '0.375rem',
-                      padding: '0.375rem 0.75rem', 
-                      borderRadius: '9999px', 
-                      fontSize: '0.75rem', 
-                      fontWeight: 700, 
-                      color: u.role === 'admin' ? 'var(--secondary-color)' : 'var(--accent-color)',
-                      backgroundColor: u.role === 'admin' ? 'rgba(73, 92, 149, 0.1)' : 'rgba(0, 83, 219, 0.1)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em'
-                    }}>
-                      {u.role === 'admin' ? <ShieldCheck size={14} /> : <User size={14} />} 
-                      {u.role === 'admin' ? 'Admin' : 'Client'}
-                    </span>
-                  </td>
-                  <td style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-                    {new Date(u.created_at).toLocaleDateString()}
-                  </td>
-                </tr>
-              ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -9,6 +9,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
+  const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
 
   useEffect(() => {
     fetchData();
@@ -32,15 +33,15 @@ const Dashboard = () => {
       <div className="card" style={{ background: 'linear-gradient(135deg, var(--primary-glow) 0%, rgba(0,0,0,0) 100%)', border: '1px solid var(--primary-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h2 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>
-            {user?.role === 'admin' ? 'Admin Control Center' : 'Welcome to DNF Trading'}
+            {isAdminRole ? (user?.role === 'super_admin' ? 'Super Admin Control Center' : 'Admin Control Center') : 'Welcome to DNF Trading'}
           </h2>
           <p style={{ color: 'var(--text-muted)' }}>
-            {user?.role === 'admin' 
+            {isAdminRole
               ? 'Manage your platform, users, and track live analytics.' 
               : 'Discover premium surgical instruments and dental equipment.'}
           </p>
         </div>
-        {user?.role === 'admin' && (
+        {isAdminRole && (
           <button className="btn btn-primary" onClick={() => navigate('/analytics')}>
             View Full Analytics <ArrowRight size={16} />
           </button>

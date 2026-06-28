@@ -1,14 +1,16 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useContext } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { CartContext } from '../context/CartContext';
 import api from '../services/api';
-import { Plus, ArrowLeft, Package, Box, ShoppingCart, Image as ImageIcon, ChevronLeft, ChevronRight, X, Edit3 } from 'lucide-react';
+import { Plus, Package, Box, ShoppingCart, Image as ImageIcon, ChevronLeft, ChevronRight, X, Edit3 } from 'lucide-react';
 
 const Categories = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useContext(AuthContext);
   const { addToCart } = useContext(CartContext);
+  const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
   
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
@@ -38,12 +40,6 @@ const Categories = () => {
   const [prod3DModel, setProd3DModel] = useState('');
   const [prodImages, setProdImages] = useState([]); // Array of base64 strings
 
-  useEffect(() => {
-    fetchCategories();
-    fetchProducts();
-    fetchUncategorized();
-  }, []);
-
   const fetchCategories = async () => {
     try {
       const res = await api.get('/categories/');
@@ -60,6 +56,55 @@ const Categories = () => {
     } catch (e) {
       console.error(e);
     }
+  };
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadCatalog = async () => {
+      try {
+        const [catRes, prodRes, uncategorizedRes] = await Promise.all([
+          api.get('/categories/'),
+          api.get('/products/'),
+          api.get('/products/uncategorized'),
+        ]);
+
+        if (!mounted) return;
+        setCategories(catRes.data);
+        setProducts(prodRes.data);
+        setUncategorized(uncategorizedRes.data);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    loadCatalog();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const pendingCart = location.state?.pendingCart;
+    if (!user || !pendingCart) return;
+
+    addToCart(pendingCart.productId, pendingCart.quantity || 1, pendingCart.configuration || null);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [addToCart, location.pathname, location.state, navigate, user]);
+
+  const handleAddToCart = (productId) => {
+    if (!user) {
+      navigate('/login', {
+        state: {
+          returnTo: location.pathname,
+          returnState: { pendingCart: { productId, quantity: 1 } },
+        },
+      });
+      return;
+    }
+
+    addToCart(productId, 1);
   };
 
   const fetchUncategorized = async () => {
@@ -121,7 +166,7 @@ const Categories = () => {
       fetchCategories();
       fetchProducts();
       fetchUncategorized();
-    } catch (e) {
+    } catch {
       alert("Error adding category");
     }
   };
@@ -147,7 +192,7 @@ const Categories = () => {
       
       fetchProducts();
       fetchUncategorized();
-    } catch (e) {
+    } catch {
       alert("Error adding product");
     }
   };
@@ -180,7 +225,7 @@ const Categories = () => {
           </div>
         </div>
         
-        {user?.role === 'admin' && (
+        {isAdminRole && (
           <div style={{ display: 'flex', gap: '1rem' }}>
             <button className="btn btn-secondary" onClick={() => setShowCatModal(true)}>
               <Plus size={18} /> New Category
@@ -262,8 +307,8 @@ const Categories = () => {
                 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', marginBottom: '1rem' }}>
                   <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--primary-color)' }}>${product.base_price.toFixed(2)}</span>
-                  {user?.role !== 'admin' && (
-                    <button className="btn btn-primary" onClick={(e) => { e.stopPropagation(); addToCart(product.id, 1); }} style={{ padding: '0.5rem 1rem' }}>
+                  {!isAdminRole && (
+                    <button className="btn btn-primary" onClick={(e) => { e.stopPropagation(); handleAddToCart(product.id); }} style={{ padding: '0.5rem 1rem' }}>
                       <ShoppingCart size={16} /> Add
                     </button>
                   )}
@@ -305,8 +350,8 @@ const Categories = () => {
 
       {/* --- ADD CATEGORY MODAL --- */}
       {showCatModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '1rem' }}>
-          <div className="card" style={{ width: '100%', maxWidth: '500px', maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="modal-backdrop">
+          <div className="card modal-panel" style={{ maxWidth: '500px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
               <h3 style={{ fontSize: '1.5rem', fontWeight: 700 }}>New Category</h3>
               <button onClick={() => setShowCatModal(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={24} /></button>
@@ -363,8 +408,8 @@ const Categories = () => {
 
       {/* --- ADD PRODUCT MODAL --- */}
       {showProdModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '1rem' }}>
-          <div className="card" style={{ width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="modal-backdrop">
+          <div className="card modal-panel" style={{ maxWidth: '600px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
               <h3 style={{ fontSize: '1.5rem', fontWeight: 700 }}>New Product</h3>
               <button onClick={() => setShowProdModal(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={24} /></button>

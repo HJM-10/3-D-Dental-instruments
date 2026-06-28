@@ -11,15 +11,16 @@ const Cart = () => {
   const navigate = useNavigate();
   const [checkingOut, setCheckingOut] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
   
   // Admin state
   const [adminCarts, setAdminCarts] = useState([]);
 
   useEffect(() => {
-    if (user?.role === 'admin') {
+    if (isAdminRole) {
       fetchAdminCarts();
     }
-  }, [user]);
+  }, [isAdminRole]);
 
   const fetchAdminCarts = async () => {
     try {
@@ -35,7 +36,7 @@ const Cart = () => {
     // Simple visual feedback could be added here
   };
 
-  if (user?.role === 'admin') {
+  if (isAdminRole) {
     return (
       <div className="animate-fade-in" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
         <div style={{ marginBottom: '2rem' }}>

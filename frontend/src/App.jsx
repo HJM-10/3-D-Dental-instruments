@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -24,20 +23,26 @@ function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
-            
-            <Route element={<ProtectedRoute />}>
+
+            <Route element={<ProtectedRoute publicRoute={true} />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/categories" element={<Categories />} />
               <Route path="/products/:id" element={<ProductDetails />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
               <Route path="/cart" element={<Cart />} />
               <Route path="/orders" element={<Orders />} />
-              <Route path="/customize" element={<div>🚧 Coming Soon: 3D Product Customization</div>} />
+              <Route path="/customize" element={<div>Coming Soon: 3D Product Customization</div>} />
               <Route path="/settings" element={<Settings />} />
             </Route>
 
-            <Route element={<ProtectedRoute adminOnly={true} />}>
+            <Route element={<ProtectedRoute superAdminOnly={true} />}>
               <Route path="/users" element={<Users />} />
+            </Route>
+
+            <Route element={<ProtectedRoute adminOnly={true} />}>
               <Route path="/analytics" element={<Analytics />} />
             </Route>
           </Routes>

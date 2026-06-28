@@ -6,6 +6,11 @@ import { LogOut, User, Moon, Sun, Menu } from 'lucide-react';
 const Navbar = ({ toggleSidebar }) => {
   const { user, logout } = useContext(AuthContext);
   const { cart } = useContext(CartContext);
+  const roleLabels = {
+    super_admin: 'super admin',
+    admin: 'admin',
+    user: 'user',
+  };
   
   // Initialize theme from local storage or default to dark
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
@@ -52,8 +57,8 @@ const Navbar = ({ toggleSidebar }) => {
           )}
           <div className="desktop-only" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{user.name}</span>
-            <span className="badge" style={{ backgroundColor: user.role === 'admin' ? 'var(--secondary-color)' : 'var(--accent-color)' }}>
-              {user.role}
+            <span className="badge" style={{ backgroundColor: user.role === 'admin' || user.role === 'super_admin' ? 'var(--secondary-color)' : 'var(--accent-color)' }}>
+              {roleLabels[user.role] || user.role}
             </span>
           </div>
           
