@@ -13,7 +13,7 @@ import Users from './pages/Users';
 import Analytics from './pages/Analytics';
 import CustomCursor from './components/CustomCursor';
 import GlobalToast from './components/GlobalToast';
-
+import ProductCustomizer3D from './components/ProductCustomizer3D';
 function App() {
   return (
     <AuthProvider>
@@ -34,7 +34,7 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/cart" element={<Cart />} />
               <Route path="/orders" element={<Orders />} />
-              <Route path="/customize" element={<div>Coming Soon: 3D Product Customization</div>} />
+              <Route path="/customize" element={<ProductCustomizer3D />} />
               <Route path="/settings" element={<Settings />} />
             </Route>
 

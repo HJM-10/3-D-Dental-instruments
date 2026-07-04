@@ -9,6 +9,9 @@ venv/
 backend/.venv-codex/
 backend/venv/
 
+# Cache
+cache
+
 # Local databases and logs
 *.db
 *.sqlite
@@ -32,3 +35,7 @@ frontend/.npm-cache/
 Thumbs.db
 .vscode/
 .idea/
+
+# Models
+templates
+generated

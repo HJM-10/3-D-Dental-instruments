@@ -1,0 +1,91 @@
+import bpy
+import json
+import sys
+import argparse
+
+def generate_model(config_path, output_path):
+    obj = None
+    modifier = None
+    
+    # Load configuration
+    try:
+        with open(config_path, 'r') as f:
+            config = json.load(f)
+    except Exception as e:
+        print(f"Error reading config: {e}")
+        sys.exit(1)
+        
+    parameters = config.get("parameters", {})
+    
+    # Apply parameters to targets based on key format "Object::Modifier::Socket"
+    for full_key, value in parameters.items():
+        parts = full_key.split("::")
+        if len(parts) == 3:
+            obj_name, mod_name, socket_id = parts
+            if obj_name in bpy.data.objects:
+                obj = bpy.data.objects[obj_name]
+                if mod_name in obj.modifiers:
+                    modifier = obj.modifiers[mod_name]
+                    if socket_id in modifier:
+                        modifier[socket_id] = value
+                    else:
+                        print(f"Warning: Socket ID {socket_id} not found on {obj_name}'s {mod_name}")
+                else:
+                    print(f"Warning: Modifier {mod_name} not found on {obj_name}")
+            else:
+                print(f"Warning: Object {obj_name} not found")
+        else:
+            print(f"Warning: Invalid parameter key format: {full_key}")
+            
+    # Update the scene's dependency graph to ensure geometry nodes are evaluated
+    bpy.context.view_layer.update()
+    
+    # Deselect all objects
+    bpy.ops.object.select_all(action='DESELECT')
+    
+    # Select all meshes and curves to export the whole visible scene
+    has_target = False
+    for obj in bpy.data.objects:
+        if obj.type in ('MESH', 'CURVE') and not obj.hide_get():
+            obj.select_set(True)
+            bpy.context.view_layer.objects.active = obj
+            has_target = True
+            
+    if not has_target:
+        print("Error: No visible meshes or curves found in the scene to export.")
+        sys.exit(1)
+    
+    # Export as GLB
+    # Export all selected meshes
+    bpy.ops.export_scene.gltf(
+        filepath=output_path,
+        export_format='GLB',
+        use_selection=True,
+        export_apply=True, # Apply modifiers
+        export_materials='EXPORT',
+        export_normals=True,
+        export_draco_mesh_compression_enable=False
+    )
+    
+    print(f"Successfully generated model at {output_path}")
+
+if __name__ == "__main__":
+    try:
+        argv = sys.argv
+        if "--" not in argv:
+            print("Error: expected '--' to separate blender args from script args.")
+            sys.exit(1)
+            
+        script_args = argv[argv.index("--") + 1:]
+        
+        parser = argparse.ArgumentParser(description="Generate GLB from Geometry Nodes")
+        parser.add_argument("--config", required=True, help="Path to input JSON configuration")
+        parser.add_argument("--output", required=True, help="Path to output GLB file")
+        args = parser.parse_args(script_args)
+        
+        generate_model(args.config, args.output)
+    except Exception as e:
+        print(f"Unhandled exception during generation: {e}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)

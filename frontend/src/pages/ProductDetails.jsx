@@ -22,6 +22,9 @@ import {
 import { AuthContext } from '../context/AuthContext';
 import { CartContext } from '../context/CartContext';
 import api from '../services/api';
+import axios from 'axios';
+import BlenderControls from '../components/blender/BlenderControls';
+import BlenderViewer from '../components/blender/BlenderViewer';
 
 const getAnalyticsSessionId = () => {
   const key = 'dnf_guest_session_id';
@@ -74,6 +77,14 @@ const ProductDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [selectedConfig, setSelectedConfig] = useState({});
   const [adding, setAdding] = useState(false);
+
+  const [schema, setSchema] = useState(null);
+  const [modelUrl, setModelUrl] = useState(null);
+  const [isBlenderLoading, setIsBlenderLoading] = useState(false);
+  const [blenderError, setBlenderError] = useState('');
+  
+  const [isUploadingTemplate, setIsUploadingTemplate] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -140,6 +151,91 @@ const ProductDetails = () => {
   const isInStock = Number(product?.stock_amount || 0) > 0;
   const maxQuantity = Math.max(Number(product?.stock_amount || 1), 1);
   const productConfigurations = product?.configurations || [];
+
+  useEffect(() => {
+    if (!product) return;
+    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const fetchSchema = async () => {
+      try {
+        const res = await axios.get(`${API_BASE}/blender/models/${product.id}/schema`);
+        setSchema(res.data);
+      } catch (err) {
+        setSchema(null);
+      }
+    };
+    fetchSchema();
+  }, [product]);
+
+  const pollJobStatus = async (jobId) => {
+    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    try {
+      const res = await axios.get(`${API_BASE}/blender/jobs/${jobId}`);
+      if (res.data.status === 'completed') {
+        setModelUrl(`${API_BASE}${res.data.modelUrl}`);
+        setIsBlenderLoading(false);
+      } else if (res.data.status === 'failed') {
+        // Clean up the error to find our custom sys.exit error strings
+        const errMsg = res.data.error || '';
+        const lines = errMsg.split('\\n').filter(line => line.includes('Error:'));
+        const userError = lines.length > 0 ? lines[0] : 'Model generation failed.';
+        setBlenderError(userError);
+        setIsBlenderLoading(false);
+      } else {
+        setTimeout(() => pollJobStatus(jobId), 1500);
+      }
+    } catch (err) {
+      setBlenderError('Error polling job status.');
+      setIsBlenderLoading(false);
+    }
+  };
+
+  const handleGenerate = async (parameters) => {
+    setIsBlenderLoading(true);
+    setBlenderError('');
+    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    try {
+      const res = await axios.post(`${API_BASE}/blender/models/${product.id}/generate`, {
+        parameters,
+      });
+      if (res.data.status === 'completed') {
+        setModelUrl(`${API_BASE}${res.data.modelUrl}`);
+        setIsBlenderLoading(false);
+      } else {
+        pollJobStatus(res.data.jobId);
+      }
+    } catch (err) {
+      setBlenderError('Failed to initiate model generation.');
+      setIsBlenderLoading(false);
+    }
+  };
+
+  const handleTemplateUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setIsUploadingTemplate(true);
+    setUploadError('');
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    try {
+      await axios.post(`${API_BASE}/blender/models/${product.id}/template`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      // Refresh schema after upload
+      const res = await axios.get(`${API_BASE}/blender/models/${product.id}/schema`);
+      setSchema(res.data);
+    } catch (err) {
+      setUploadError(err.response?.data?.detail || 'Failed to upload template.');
+    } finally {
+      setIsUploadingTemplate(false);
+      e.target.value = ''; // reset file input
+    }
+  };
 
   const handleConfigChange = (fieldName, value) => {
     setSelectedConfig((current) => ({
@@ -372,9 +468,49 @@ const ProductDetails = () => {
                 <ExternalLink size={18} /> View model source
               </a>
             )}
+
+            {isAdminRole && (
+              <div className="product-admin-upload" style={{ marginTop: '15px', padding: '15px', border: '1px dashed #ccc', borderRadius: '8px' }}>
+                <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <Layers size={14} /> Upload 3D Template (.blend)
+                </h4>
+                <input 
+                  type="file" 
+                  accept=".blend" 
+                  onChange={handleTemplateUpload} 
+                  disabled={isUploadingTemplate}
+                  style={{ fontSize: '12px', width: '100%' }}
+                />
+                {isUploadingTemplate && <div style={{ fontSize: '12px', marginTop: '5px', color: '#666' }}>Uploading and generating schema...</div>}
+                {uploadError && <div style={{ fontSize: '12px', marginTop: '5px', color: 'red' }}>{uploadError}</div>}
+              </div>
+            )}
           </div>
         </div>
       </section>
+
+      {schema && (
+        <section className="product-info-grid" style={{ marginTop: '2rem' }}>
+          <div className="product-info-panel" style={{ gridColumn: 'span 1' }}>
+            <div className="product-section-title">
+              <Layers size={18} />
+              Geometry Node Controls
+            </div>
+            {blenderError && <p style={{color: 'red', marginBottom: '10px'}}>{blenderError}</p>}
+            <BlenderControls schema={schema} onGenerate={handleGenerate} isLoading={isBlenderLoading} />
+          </div>
+          <div className="product-info-panel" style={{ gridColumn: '1 / -1' }}>
+            <div className="product-section-title">
+              <Boxes size={18} />
+              3D Live Preview
+            </div>
+            {isBlenderLoading && <div style={{ marginBottom: '10px', fontWeight: 'bold' }}>Generating model via Blender...</div>}
+            <div style={{ position: 'relative' }}>
+              <BlenderViewer modelUrl={modelUrl} />
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="product-info-grid">
         <div className="product-info-panel">

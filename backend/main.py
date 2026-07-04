@@ -2,7 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine, Base
 import models
-from routes import auth_routes, category_routes, product_routes, cart_routes, order_routes, user_routes, analytics_routes
+from fastapi.staticfiles import StaticFiles
+import os
+from routes import auth_routes, category_routes, product_routes, cart_routes, order_routes, user_routes, analytics_routes, blender_routes
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -25,6 +27,11 @@ app.include_router(cart_routes.router)
 app.include_router(order_routes.router)
 app.include_router(user_routes.router)
 app.include_router(analytics_routes.router)
+app.include_router(blender_routes.router)
+
+GENERATED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "generated"))
+os.makedirs(GENERATED_DIR, exist_ok=True)
+app.mount("/generated", StaticFiles(directory=GENERATED_DIR), name="generated")
 
 @app.get("/")
 def read_root():
