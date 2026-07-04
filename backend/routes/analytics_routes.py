@@ -153,7 +153,8 @@ def get_dashboard_metrics(
         )
         for product in products
     ]
-    top_selling_products = sorted(sales_rows, key=lambda row: row["sold_quantity"], reverse=True)[:5]
+    all_selling_products = sorted(sales_rows, key=lambda row: row["sold_quantity"], reverse=True)
+    top_selling_products = all_selling_products[:5]
     low_selling_products = sorted(sales_rows, key=lambda row: (row["sold_quantity"], row["name"]))[:5]
 
     status_counts = defaultdict(int)
@@ -220,7 +221,8 @@ def get_dashboard_metrics(
             "customization_seconds": round(bucket["customization_seconds"], 1),
         })
 
-    most_viewed_products = sorted(engagement_rows, key=lambda row: row["total_views"], reverse=True)[:5]
+    all_viewed_products = sorted(engagement_rows, key=lambda row: row["total_views"], reverse=True)
+    most_viewed_products = all_viewed_products[:5]
     least_viewed_products = sorted(engagement_rows, key=lambda row: (row["total_views"], row["name"]))[:5]
     product_engagement_table = sorted(
         engagement_rows,
@@ -239,26 +241,29 @@ def get_dashboard_metrics(
             user_engagement_counts[event.user_id] += 1
 
     users_by_id = {user.id: user for user in users}
-    active_customers = []
-    for user_id, counts in user_order_counts.items():
-        user = users_by_id.get(user_id)
-        if not user:
-            continue
-        active_customers.append({
+    customer_rows = []
+    for user in users:
+        counts = user_order_counts[user.id]
+        customer_rows.append({
             "user_id": user.id,
             "name": user.name,
             "email": user.email,
+            "role": user.role,
             "orders": counts["orders"],
             "revenue": _currency(counts["revenue"]),
             "engagements": user_engagement_counts[user.id],
+            "created_at": (user.created_at or datetime.utcnow()).isoformat(),
         })
-    active_customers = sorted(
-        active_customers,
-        key=lambda row: (row["orders"], row["engagements"], row["revenue"]),
-        reverse=True,
-    )[:5]
+    active_customers = [
+        row for row in sorted(
+            customer_rows,
+            key=lambda row: (row["orders"], row["engagements"], row["revenue"]),
+            reverse=True,
+        )
+        if row["orders"] or row["engagements"]
+    ][:5]
 
-    recent_orders = [
+    all_orders = [
         {
             "id": order.id,
             "total": _currency(order.total_price),
@@ -267,8 +272,9 @@ def get_dashboard_metrics(
             "customer": users_by_id.get(order.user_id).name if users_by_id.get(order.user_id) else "Unknown",
             "created_at": (order.created_at or datetime.utcnow()).isoformat(),
         }
-        for order in orders[:8]
+        for order in orders
     ]
+    recent_orders = all_orders[:8]
 
     return {
         "total_users": total_users,
@@ -288,11 +294,15 @@ def get_dashboard_metrics(
         ],
         "top_selling_products": top_selling_products,
         "low_selling_products": low_selling_products,
+        "all_selling_products": all_selling_products,
+        "all_viewed_products": all_viewed_products,
         "most_viewed_products": most_viewed_products,
         "least_viewed_products": least_viewed_products,
         "product_engagement_table": product_engagement_table,
         "recent_orders": recent_orders,
+        "all_orders": all_orders,
         "active_customers": active_customers,
+        "customers": customer_rows,
         "customization_summary": {
             "model_3d_events": interaction_totals["3d_view"]["count"],
             "model_3d_seconds": round(interaction_totals["3d_view"]["duration"], 1),
