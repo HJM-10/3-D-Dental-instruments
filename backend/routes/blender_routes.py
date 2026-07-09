@@ -51,7 +51,7 @@ class GenerateRequest(BaseModel):
 def get_hash(model_id: str, parameters: dict):
     # Sort parameters to ensure consistent hashing
     param_str = "|".join([f"{k}={v}" for k, v in sorted(parameters.items())])
-    raw = f"{model_id}|{param_str}"
+    raw = f"{model_id}|v2|{param_str}"
     return hashlib.md5(raw.encode()).hexdigest()
 
 @router.get("/models/{model_id}/schema")
@@ -124,10 +124,11 @@ def run_blender_generation(job_id: str, model_id: str, parameters: dict, output_
             "--python", generate_script, "--",
             "--config", config_path, "--output", output_path
         ], check=True, capture_output=True)
+        print(f"Blender generate stdout: {res.stdout.decode()}")
         jobs[job_id]["status"] = "completed"
         jobs[job_id]["modelUrl"] = f"/generated/{os.path.basename(output_path)}"
     except subprocess.CalledProcessError as e:
-        print(f"Blender generate error: {e.stderr.decode()}")
+        print(f"Blender generate error: {e.stderr.decode()}\nStdout: {e.stdout.decode()}")
         jobs[job_id]["status"] = "failed"
         jobs[job_id]["error"] = str(e)
     finally:
@@ -143,6 +144,8 @@ def generate_model(model_id: str, request: GenerateRequest, background_tasks: Ba
     param_hash = get_hash(model_id, request.parameters)
     output_filename = f"{param_hash}.glb"
     output_path = os.path.join(GENERATED_DIR, output_filename)
+    
+    print(f"Generating model {model_id} with hash {param_hash}. Parameters: {request.parameters}")
     
     # Check cache
     if os.path.exists(output_path):

@@ -27,6 +27,7 @@ def generate_model(config_path, output_path):
                 if mod_name in obj.modifiers:
                     modifier = obj.modifiers[mod_name]
                     if socket_id in modifier:
+                        print(f"Setting {obj_name}.{mod_name}['{socket_id}'] = {value}")
                         modifier[socket_id] = value
                     else:
                         print(f"Warning: Socket ID {socket_id} not found on {obj_name}'s {mod_name}")
@@ -38,6 +39,8 @@ def generate_model(config_path, output_path):
             print(f"Warning: Invalid parameter key format: {full_key}")
             
     # Update the scene's dependency graph to ensure geometry nodes are evaluated
+    for obj in bpy.data.objects:
+        obj.update_tag()
     bpy.context.view_layer.update()
     
     # Deselect all objects

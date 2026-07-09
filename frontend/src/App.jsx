@@ -34,7 +34,6 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/cart" element={<Cart />} />
               <Route path="/orders" element={<Orders />} />
-              <Route path="/customize" element={<ProductCustomizer3D />} />
               <Route path="/settings" element={<Settings />} />
             </Route>
 
@@ -44,6 +43,8 @@ function App() {
 
             <Route element={<ProtectedRoute adminOnly={true} />}>
               <Route path="/analytics" element={<Analytics />} />
+              <Route path="/customize" element={<ProductCustomizer3D />} />
+              <Route path="/customize/:id" element={<ProductCustomizer3D />} />
             </Route>
           </Routes>
         </BrowserRouter>

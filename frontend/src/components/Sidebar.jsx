@@ -54,9 +54,11 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
           <ShoppingBag size={20} /> Orders
         </NavLink>
         
-        <NavLink to="/customize" onClick={() => setIsOpen(false)} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
-          <Edit3 size={20} /> Customize
-        </NavLink>
+        {isAdminRole && (
+          <NavLink to="/customize" onClick={() => setIsOpen(false)} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
+            <Edit3 size={20} /> Customize
+          </NavLink>
+        )}
         
         <NavLink to="/settings" onClick={() => setIsOpen(false)} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>
           <Settings size={20} /> Settings

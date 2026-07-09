@@ -15,6 +15,7 @@ import {
   Ruler,
   ShieldCheck,
   ShoppingCart,
+  Sliders,
   Tag,
   Truck,
   XCircle,
@@ -157,7 +158,7 @@ const ProductDetails = () => {
     const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
     const fetchSchema = async () => {
       try {
-        const res = await axios.get(`${API_BASE}/blender/models/${product.id}/schema`);
+        const res = await axios.get(`${API_BASE}/blender/models/${product.id}/schema?t=${Date.now()}`);
         setSchema(res.data);
       } catch (err) {
         setSchema(null);
@@ -209,6 +210,17 @@ const ProductDetails = () => {
     }
   };
 
+  const handleSchemaUpdate = async (updaterOrNewSchema) => {
+    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    setSchema(prev => {
+      const newSchema = typeof updaterOrNewSchema === 'function' ? updaterOrNewSchema(prev) : updaterOrNewSchema;
+      axios.put(`${API_BASE}/blender/models/${product.id}/schema`, newSchema).catch(err => {
+        console.error('Failed to update schema', err);
+      });
+      return newSchema;
+    });
+  };
+
   const handleTemplateUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -250,8 +262,10 @@ const ProductDetails = () => {
       if (product.model_3d_url || product.configurable) {
         trackProductEngagement(product.id, '3d_view', new Date(), 1);
       }
+      navigate(`/customize/${product.id}`);
+    } else {
+      navigate('/customize');
     }
-    navigate('/customize');
   };
 
   const handleAddToCart = async () => {
@@ -450,12 +464,14 @@ const ProductDetails = () => {
               </div>
             )}
 
-            <button
-              className="btn btn-secondary product-secondary-action"
-              onClick={handleOpenCustomization}
-            >
-              <Edit3 size={18} /> Open 3D customization
-            </button>
+            {isAdminRole && (
+              <button
+                className="btn btn-secondary product-secondary-action"
+                onClick={handleOpenCustomization}
+              >
+                <Edit3 size={18} /> Configure 3D Controls (Admin)
+              </button>
+            )}
 
             {product.model_3d_url && (
               <a
@@ -491,22 +507,24 @@ const ProductDetails = () => {
 
       {schema && (
         <section className="product-info-grid" style={{ marginTop: '2rem' }}>
-          <div className="product-info-panel" style={{ gridColumn: 'span 1' }}>
-            <div className="product-section-title">
-              <Layers size={18} />
-              Geometry Node Controls
+          <div className="product-info-panel" style={{ gridColumn: '1 / -1', padding: 0, position: 'relative', overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: '600px' }}>
+              <BlenderViewer modelUrl={modelUrl} globalScale={schema?.globalScale || 1.0} />
             </div>
-            {blenderError && <p style={{color: 'red', marginBottom: '10px'}}>{blenderError}</p>}
-            <BlenderControls schema={schema} onGenerate={handleGenerate} isLoading={isBlenderLoading} />
-          </div>
-          <div className="product-info-panel" style={{ gridColumn: '1 / -1' }}>
-            <div className="product-section-title">
-              <Boxes size={18} />
-              3D Live Preview
-            </div>
-            {isBlenderLoading && <div style={{ marginBottom: '10px', fontWeight: 'bold' }}>Generating model via Blender...</div>}
-            <div style={{ position: 'relative' }}>
-              <BlenderViewer modelUrl={modelUrl} />
+
+            <div style={{ position: 'absolute', top: '20px', right: '20px', zIndex: 10, width: '340px', background: 'rgba(30, 30, 30, 0.85)', backdropFilter: 'blur(10px)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', maxHeight: '560px', overflowY: 'auto' }}>
+              <div style={{ padding: '15px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: '8px', color: 'white', fontWeight: 'bold' }}>
+                <Sliders size={18} /> Customization Options
+              </div>
+              <div style={{ padding: '15px' }}>
+                {blenderError && <p style={{color: 'red', marginBottom: '10px'}}>{blenderError}</p>}
+                {isBlenderLoading && <div style={{ marginBottom: '10px', fontWeight: 'bold', color: '#fff' }}>Generating model via Blender...</div>}
+                <BlenderControls 
+                  schema={schema} 
+                  onGenerate={handleGenerate} 
+                  isLoading={isBlenderLoading} 
+                />
+              </div>
             </div>
           </div>
         </section>
