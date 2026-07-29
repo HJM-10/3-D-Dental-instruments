@@ -15,12 +15,6 @@ function getSlotNode(scene, slotName) {
   scene.traverse((child) => {
     if (!found && child.name) {
       const normalizedChildName = child.name.replace('.', '').replace('_', '').toLowerCase();
-      
-      // Temporary debug trace to find name alignment issues
-      if (child.name.toLowerCase().includes("slot")) {
-        console.log(`[getSlotNode] Match check: node "${child.name}" (normalized: "${normalizedChildName}") vs target "${slotName}" (normalized: "${normalizedTarget}")`);
-      }
-
       if (normalizedChildName === normalizedTarget) {
         found = child;
       }
@@ -73,14 +67,6 @@ function PlacedDrill({
       c.position.copy(finalPos);
       c.quaternion.copy(worldQuat);
       c.scale.set(globalScale, globalScale, globalScale);
-
-      // Detailed diagnostic log to see position and node matching
-      console.log(`[PlacedDrill] Placed drill clone for "${slotName}":`, {
-        url,
-        foundNode: foundNode.name,
-        finalPos: [finalPos.x, finalPos.y, finalPos.z],
-        scale: globalScale,
-      });
 
       // Highlight material
       c.traverse((childMesh) => {
@@ -192,7 +178,7 @@ function SceneContent({
 
   // ── Effect 3: Compute live preview transforms and prepare live preview clone ──
   useEffect(() => {
-    if (!scene || !masterDrill) {
+    if (!scene || !masterDrill || !selectedSlot) {
       setPreviewDrill(null);
       return;
     }
@@ -202,36 +188,24 @@ function SceneContent({
     let finalPos = null;
     let finalQuat = null;
 
-    if (selectedSlot) {
-      const slotNode = getSlotNode(scene, selectedSlot);
-      if (slotNode) {
-        const worldPos = new THREE.Vector3();
-        slotNode.getWorldPosition(worldPos);
-
-        const worldQuat = new THREE.Quaternion();
-        slotNode.getWorldQuaternion(worldQuat);
-
-        const localUp = new THREE.Vector3(0, 1, 0);
-        localUp.applyQuaternion(worldQuat);
-
-        // Offset vertically along the slot's local Y-up axis in world coordinates
-        finalPos = worldPos.clone().add(localUp.multiplyScalar(slotDrillZOffset * globalScale));
-        finalQuat = worldQuat;
-      } else {
-        console.warn(`Could not locate selected slot node: "${selectedSlot}"`);
-      }
-    }
-
-    // Fallback to default blender position if no slot is selected
-    if (!finalPos) {
+    const slotNode = getSlotNode(scene, selectedSlot);
+    if (slotNode) {
       const worldPos = new THREE.Vector3();
-      masterDrill.getWorldPosition(worldPos);
+      slotNode.getWorldPosition(worldPos);
 
       const worldQuat = new THREE.Quaternion();
-      masterDrill.getWorldQuaternion(worldQuat);
+      slotNode.getWorldQuaternion(worldQuat);
 
-      finalPos = worldPos;
+      const localUp = new THREE.Vector3(0, 1, 0);
+      localUp.applyQuaternion(worldQuat);
+
+      // Offset vertically along the slot's local Y-up axis in world coordinates
+      finalPos = worldPos.clone().add(localUp.multiplyScalar(slotDrillZOffset * globalScale));
       finalQuat = worldQuat;
+    } else {
+      console.warn(`Could not locate selected slot node: "${selectedSlot}"`);
+      setPreviewDrill(null);
+      return;
     }
 
     const clone = masterDrill.clone(true);

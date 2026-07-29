@@ -270,6 +270,13 @@ const ProductDetails = () => {
     }
   };
 
+  useEffect(() => {
+    if (schema) {
+      const nextEmpty = getNextEmptySlot(slots);
+      setSelectedSlot(nextEmpty);
+    }
+  }, [schema]);
+
   const handleRemoveSlot = (slotName) => {
     setSlots((prev) => {
       const next = { ...prev };
@@ -281,6 +288,7 @@ const ProductDetails = () => {
       delete next[slotName];
       return next;
     });
+    setSelectedSlot(slotName);
   };
 
   const handleSlotClick = (objectName) => {
