@@ -4,14 +4,21 @@ import axios from 'axios';
 import BlenderControls from './blender/BlenderControls';
 import BlenderViewer from './blender/BlenderViewer';
 import { AuthContext } from '../context/AuthContext';
-
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate, Navigate } from 'react-router-dom';
 
 export default function ProductCustomizer3D() {
   const { id } = useParams();
-  const previewModelId = id || 'preview_customizer';
+  const navigate = useNavigate();
+
+  // Belt-and-suspenders: redirect if navigated here without a product ID.
+  // The router-level redirect in App.jsx should catch this first, but
+  // this guards against any direct programmatic navigation mistakes.
+  if (!id) {
+    return <Navigate to="/categories" replace />;
+  }
+
   const { user } = useContext(AuthContext);
-  const isAdminRole = user?.role === 'admin';
+  const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
 
   const [modelUrl, setModelUrl] = useState(null);
   const [schema, setSchema] = useState(null);
@@ -37,11 +44,11 @@ export default function ProductCustomizer3D() {
       formData.append('file', file);
 
       try {
-        await axios.post(`${API_BASE}/blender/models/${previewModelId}/template`, formData, {
+        await axios.post(`${API_BASE}/blender/models/${id}/template`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
         
-        const res = await axios.get(`${API_BASE}/blender/models/${previewModelId}/schema`);
+        const res = await axios.get(`${API_BASE}/blender/models/${id}/schema`);
         setSchema(res.data);
       } catch (err) {
         setError(err.response?.data?.detail || 'Failed to upload and parse .blend template.');
@@ -81,7 +88,7 @@ export default function ProductCustomizer3D() {
     setIsGenerating(true);
     setError('');
     try {
-      const res = await axios.post(`${API_BASE}/blender/models/${previewModelId}/generate`, {
+      const res = await axios.post(`${API_BASE}/blender/models/${id}/generate`, {
         parameters,
       });
       if (res.data.status === 'completed') {
@@ -105,7 +112,7 @@ export default function ProductCustomizer3D() {
       }
       
       // Kick off network request asynchronously
-      axios.put(`${API_BASE}/blender/models/${previewModelId}/schema`, newSchema).catch(err => {
+      axios.put(`${API_BASE}/blender/models/${id}/schema`, newSchema).catch(err => {
         console.error('Failed to update schema', err);
       });
       
@@ -116,7 +123,7 @@ export default function ProductCustomizer3D() {
   useEffect(() => {
     const fetchSchema = async () => {
       try {
-        const res = await axios.get(`${API_BASE}/blender/models/${previewModelId}/schema`);
+        const res = await axios.get(`${API_BASE}/blender/models/${id}/schema`);
         setSchema(res.data);
         if (res.data.globalScale) setGlobalScale(res.data.globalScale);
       } catch (err) {
@@ -124,7 +131,7 @@ export default function ProductCustomizer3D() {
       }
     };
     fetchSchema();
-  }, [previewModelId]);
+  }, [id]);
 
   return (
     <div className="relative h-[calc(100vh-64px)] w-full bg-slate-900 text-slate-100 overflow-hidden shadow-2xl">

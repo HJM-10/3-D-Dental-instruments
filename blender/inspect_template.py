@@ -60,7 +60,7 @@ def inspect_template(output_path):
                         "default": get_default_value(item),
                         "object": obj.name,
                         "modifier": modifier.name,
-                        "hidden": False
+                        "hidden": True  # Hidden by default — admin must explicitly show each field
                     }
                     if hasattr(item, 'min_value'):
                         input_def["minimum"] = item.min_value
@@ -82,7 +82,7 @@ def inspect_template(output_path):
                         "default": get_default_value(item),
                         "object": obj.name,
                         "modifier": modifier.name,
-                        "hidden": False
+                        "hidden": True  # Hidden by default — admin must explicitly show each field
                     }
                     if hasattr(item, 'min_value'):
                         input_def["minimum"] = item.min_value
@@ -93,7 +93,8 @@ def inspect_template(output_path):
 
     # Output schema
     schema = {
-        "inputs": inputs_schema
+        "inputs": inputs_schema,
+        "objects": [obj.name for obj in bpy.data.objects],
     }
 
     

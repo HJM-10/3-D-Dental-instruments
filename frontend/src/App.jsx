@@ -43,7 +43,8 @@ function App() {
 
             <Route element={<ProtectedRoute adminOnly={true} />}>
               <Route path="/analytics" element={<Analytics />} />
-              <Route path="/customize" element={<ProductCustomizer3D />} />
+              {/* /customize always requires a product ID — bare path redirects to catalog */}
+              <Route path="/customize" element={<Navigate to="/categories" replace />} />
               <Route path="/customize/:id" element={<ProductCustomizer3D />} />
             </Route>
           </Routes>

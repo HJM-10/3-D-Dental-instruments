@@ -46,16 +46,24 @@ def generate_model(config_path, output_path):
     # Deselect all objects
     bpy.ops.object.select_all(action='DESELECT')
     
-    # Select all meshes and curves to export the whole visible scene
+    # Force unhide and select all meshes and curves to export the entire scene geometry
     has_target = False
     for obj in bpy.data.objects:
-        if obj.type in ('MESH', 'CURVE') and not obj.hide_get():
+        if obj.type in ('MESH', 'CURVE'):
+            # Clear any hidden flags that might prevent export in background/headless mode
+            obj.hide_viewport = False
+            obj.hide_render = False
+            try:
+                obj.hide_set(False)
+            except Exception:
+                pass
+                
             obj.select_set(True)
             bpy.context.view_layer.objects.active = obj
             has_target = True
             
     if not has_target:
-        print("Error: No visible meshes or curves found in the scene to export.")
+        print("Error: No meshes or curves found in the scene to export.")
         sys.exit(1)
     
     # Export as GLB
