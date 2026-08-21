@@ -24,8 +24,7 @@ frontend/dist/
 frontend/.npm-cache/
 
 # Environment files
-.env
-.env.*
+
 
 # OS/editor
 .DS_Store

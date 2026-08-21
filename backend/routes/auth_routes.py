@@ -40,7 +40,7 @@ def login(user: schemas.UserLogin, db: Session = Depends(get_db)):
     access_token = create_access_token(
         data={"sub": db_user.email, "role": db_user.role}, expires_delta=access_token_expires
     )
-    return {"access_token": access_token, "token_type": "bearer", "user": {"id": db_user.id, "name": db_user.name, "email": db_user.email, "role": db_user.role}}
+    return {"access_token": access_token, "token_type": "bearer", "user": {"id": db_user.id, "name": db_user.name, "email": db_user.email, "role": db_user.role, "profile_image": db_user.profile_image}}
 
 @router.get("/me", response_model=schemas.UserResponse)
 def read_auth_user(current_user: models.User = Depends(get_current_user)):

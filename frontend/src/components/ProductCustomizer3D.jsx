@@ -28,7 +28,7 @@ export default function ProductCustomizer3D() {
   const [globalScale, setGlobalScale] = useState(1.0);
   const fileInputRef = useRef(null);
 
-  const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  const API_BASE = import.meta.env.VITE_API_URL;
 
   const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];

@@ -314,7 +314,7 @@ const Categories = () => {
                   )}
                 </div>
                 
-                <button className="btn btn-secondary" onClick={(e) => { e.stopPropagation(); navigate('/customize'); }} style={{ width: '100%', display: 'flex', justifyContent: 'center', gap: '0.5rem' }}>
+                <button className="btn btn-secondary" onClick={(e) => { e.stopPropagation(); navigate(`/customize/${product.id}`); }} style={{ width: '100%', display: 'flex', justifyContent: 'center', gap: '0.5rem' }}>
                   <Edit3 size={16} /> 3D Customize
                 </button>
               </div>

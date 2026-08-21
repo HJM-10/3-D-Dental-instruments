@@ -9,7 +9,12 @@ import os
 import models
 from database import get_db
 
-SECRET_KEY = os.getenv("JWT_SECRET", "supersecretkey_change_in_production")
+from dotenv import load_dotenv
+load_dotenv()
+
+SECRET_KEY = os.getenv("JWT_SECRET")
+if not SECRET_KEY:
+    raise ValueError("JWT_SECRET is missing in environment variables.")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days
 ADMIN_ROLES = {"admin", "super_admin"}

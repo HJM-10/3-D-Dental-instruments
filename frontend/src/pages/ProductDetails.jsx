@@ -8,13 +8,13 @@ import {
   ClipboardList,
   Edit3,
   ExternalLink,
+  Layers,
   Minus,
   Package,
   Plus,
   Ruler,
   ShieldCheck,
   ShoppingCart,
-  Sliders,
   Tag,
   Truck,
   XCircle,
@@ -22,10 +22,6 @@ import {
 import { AuthContext } from '../context/AuthContext';
 import { CartContext } from '../context/CartContext';
 import api from '../services/api';
-import axios from 'axios';
-import BlenderControls from '../components/blender/BlenderControls';
-import BlenderViewer from '../components/blender/BlenderViewer';
-import SlotOrderPanel from '../components/blender/SlotOrderPanel';
 
 const getAnalyticsSessionId = () => {
   const key = 'dnf_guest_session_id';
@@ -78,18 +74,6 @@ const ProductDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [selectedConfig, setSelectedConfig] = useState({});
   const [adding, setAdding] = useState(false);
-
-  const [schema, setSchema] = useState(null);
-  const [modelUrl, setModelUrl] = useState(null);
-  const [isBlenderLoading, setIsBlenderLoading] = useState(false);
-
-  // ── Slot Kit State ──────────────────────────────────────────────────
-  // slots: { 'Slot.001': { paramId: value, ... }, ... }
-  const [slots, setSlots] = useState({});
-  const [slotUrls, setSlotUrls] = useState({});
-  const [selectedSlot, setSelectedSlot] = useState(null);
-  const [addingKit, setAddingKit] = useState(false);
-  const [isAddingToSlot, setIsAddingToSlot] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -157,168 +141,6 @@ const ProductDetails = () => {
   const maxQuantity = Math.max(Number(product?.stock_amount || 1), 1);
   const productConfigurations = product?.configurations || [];
 
-  useEffect(() => {
-    if (!product) return;
-    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-    const fetchSchema = async () => {
-      try {
-        const res = await axios.get(`${API_BASE}/blender/models/${product.id}/schema?t=${Date.now()}`);
-        setSchema(res.data);
-      } catch (err) {
-        setSchema(null);
-      }
-    };
-    fetchSchema();
-  }, [product]);
-
-  const pollJobStatus = async (jobId) => {
-    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-    try {
-      const res = await axios.get(`${API_BASE}/blender/jobs/${jobId}`);
-      if (res.data.status === 'completed') {
-        setModelUrl(`${API_BASE}${res.data.modelUrl}`);
-        setIsBlenderLoading(false);
-      } else if (res.data.status === 'failed') {
-        setIsBlenderLoading(false);
-      } else {
-        setTimeout(() => pollJobStatus(jobId), 1500);
-      }
-    } catch (err) {
-      setIsBlenderLoading(false);
-    }
-  };
-
-  const handleGenerate = async (parameters) => {
-    setIsBlenderLoading(true);
-    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-    try {
-      const res = await axios.post(`${API_BASE}/blender/models/${product.id}/generate`, {
-        parameters,
-      });
-      if (res.data.status === 'completed') {
-        setModelUrl(`${API_BASE}${res.data.modelUrl}`);
-        setIsBlenderLoading(false);
-      } else {
-        pollJobStatus(res.data.jobId);
-      }
-    } catch (err) {
-      setIsBlenderLoading(false);
-    }
-  };
-
-  // Schema is read-only on the product page — all configuration happens at /customize/:id
-
-  // ── Slot Kit Handlers ───────────────────────────────────────────────
-  const getSlotNames = () => {
-    const prefix = schema?.slotPrefix || 'Slot.';
-    const count = schema?.slotCount ?? 30;
-    return Array.from({ length: count }, (_, i) => `${prefix}${String(i + 1).padStart(3, '0')}`);
-  };
-
-  const getNextEmptySlot = (currentSlots) => {
-    const names = getSlotNames();
-    return names.find((n) => !currentSlots[n]) || null;
-  };
-
-  const generateModelUrl = async (parameters) => {
-    const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-    const res = await axios.post(`${API_BASE}/blender/models/${product.id}/generate`, {
-      parameters,
-    });
-    if (res.data.status === 'completed') {
-      return `${API_BASE}${res.data.modelUrl}`;
-    }
-    const jobId = res.data.jobId;
-    return new Promise((resolve, reject) => {
-      const poll = async () => {
-        try {
-          const jobRes = await axios.get(`${API_BASE}/blender/jobs/${jobId}`);
-          if (jobRes.data.status === 'completed') {
-            resolve(`${API_BASE}${jobRes.data.modelUrl}`);
-          } else if (jobRes.data.status === 'failed') {
-            reject(new Error(jobRes.data.error || 'Model generation failed.'));
-          } else {
-            setTimeout(poll, 1500);
-          }
-        } catch (err) {
-          reject(err);
-        }
-      };
-      setTimeout(poll, 1500);
-    });
-  };
-
-  const handleAddToSlot = async (params) => {
-    if (!selectedSlot) return;
-    setIsAddingToSlot(true);
-    try {
-      const url = await generateModelUrl(params);
-      setSlotUrls((prev) => ({ ...prev, [selectedSlot]: url }));
-      setModelUrl(url);
-
-      setSlots((prev) => {
-        const next = { ...prev, [selectedSlot]: params };
-        // Auto-advance to the next empty slot
-        const nextEmpty = getNextEmptySlot(next);
-        setSelectedSlot(nextEmpty);
-        return next;
-      });
-    } catch (err) {
-      console.error("Failed to generate model for slot placement:", err);
-    } finally {
-      setIsAddingToSlot(false);
-    }
-  };
-
-  useEffect(() => {
-    if (schema) {
-      const nextEmpty = getNextEmptySlot(slots);
-      setSelectedSlot(nextEmpty);
-    }
-  }, [schema]);
-
-  const handleRemoveSlot = (slotName) => {
-    setSlots((prev) => {
-      const next = { ...prev };
-      delete next[slotName];
-      return next;
-    });
-    setSlotUrls((prev) => {
-      const next = { ...prev };
-      delete next[slotName];
-      return next;
-    });
-    setSelectedSlot(slotName);
-  };
-
-  const handleSlotClick = (objectName) => {
-    // If the clicked object is a filled slot drill → remove it
-    if (slots[objectName]) {
-      handleRemoveSlot(objectName);
-      return;
-    }
-    // If it matches the slot prefix pattern → select it
-    const prefix = schema?.slotPrefix || 'Slot.';
-    if (objectName && objectName.startsWith(prefix)) {
-      setSelectedSlot(objectName);
-    }
-  };
-
-  const handleProceedToOrder = async () => {
-    if (!product || Object.keys(slots).length === 0) return;
-    if (!user) {
-      navigate('/login', { state: { returnTo: location.pathname } });
-      return;
-    }
-    setAddingKit(true);
-    try {
-      // Kit is one cart item; slot config goes into the configuration metadata
-      await addToCart(product.id, 1, { kit_slots: slots });
-    } finally {
-      setAddingKit(false);
-    }
-  };
-
   const handleConfigChange = (fieldName, value) => {
     setSelectedConfig((current) => ({
       ...current,
@@ -332,10 +154,8 @@ const ProductDetails = () => {
       if (product.model_3d_url || product.configurable) {
         trackProductEngagement(product.id, '3d_view', new Date(), 1);
       }
-      navigate(`/customize/${product.id}`);
-    } else {
-      navigate('/customize');
     }
+    navigate('/customize');
   };
 
   const handleAddToCart = async () => {
@@ -534,14 +354,12 @@ const ProductDetails = () => {
               </div>
             )}
 
-            {isAdminRole && (
-              <button
-                className="btn btn-secondary product-secondary-action"
-                onClick={handleOpenCustomization}
-              >
-                <Edit3 size={18} /> Configure in 3D Studio
-              </button>
-            )}
+            <button
+              className="btn btn-secondary product-secondary-action"
+              onClick={handleOpenCustomization}
+            >
+              <Edit3 size={18} /> Open 3D customization
+            </button>
 
             {product.model_3d_url && (
               <a
@@ -557,58 +375,6 @@ const ProductDetails = () => {
           </div>
         </div>
       </section>
-
-      {schema && (
-        <section className="product-info-grid" style={{ marginTop: '2rem' }}>
-          <div className="product-info-panel" style={{ gridColumn: '1 / -1', padding: 0, position: 'relative', overflow: 'hidden' }}>
-            <div style={{ width: '100%', height: '600px' }}>
-              <BlenderViewer
-                modelUrl={modelUrl}
-                globalScale={schema?.globalScale || 1.0}
-                filledSlots={slots}
-                slotUrls={slotUrls}
-                generatableObjectName={schema?.generatableObjectName || null}
-                slotDrillZOffset={schema?.slotDrillZOffset ?? 0}
-                selectedSlot={selectedSlot}
-                onSlotClick={handleSlotClick}
-                slotPrefix={schema?.slotPrefix || 'Slot.'}
-              />
-            </div>
-
-            {/* Controls overlay — no isAdmin/onSchemaUpdate; config-only via /customize/:id */}
-            <div style={{ position: 'absolute', top: '20px', right: '20px', zIndex: 10, width: '340px', background: 'rgba(30, 30, 30, 0.85)', backdropFilter: 'blur(10px)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', maxHeight: '560px', overflowY: 'auto' }}>
-              <div style={{ padding: '15px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: '8px', color: 'white', fontWeight: 'bold' }}>
-                <Sliders size={18} /> {isAdminRole ? 'Preview Controls' : 'Customization Options'}
-              </div>
-              <div style={{ padding: '15px' }}>
-                {isBlenderLoading && <div style={{ marginBottom: '10px', fontWeight: 'bold', color: '#fff' }}>Generating model...</div>}
-                <BlenderControls
-                  schema={schema}
-                  onGenerate={handleGenerate}
-                  isLoading={isBlenderLoading || isAddingToSlot}
-                  onAddToSlot={handleAddToSlot}
-                  selectedSlot={selectedSlot}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Slot Kit Panel — always shown when there is a schema */}
-          {!isAdminRole && (
-            <div style={{ gridColumn: '1 / -1' }}>
-              <SlotOrderPanel
-                schema={schema}
-                slots={slots}
-                selectedSlot={selectedSlot}
-                onSelectSlot={setSelectedSlot}
-                onRemoveSlot={handleRemoveSlot}
-                onProceedToOrder={handleProceedToOrder}
-                isAdding={addingKit}
-              />
-            </div>
-          )}
-        </section>
-      )}
 
       <section className="product-info-grid">
         <div className="product-info-panel">

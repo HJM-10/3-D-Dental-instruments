@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, User, UserCheck, X } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
 const roleMeta = {
@@ -27,6 +28,7 @@ const roleMeta = {
 
 const Users = () => {
   const { user } = useContext(AuthContext);
+  const toast = useToast();
   const [usersList, setUsersList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingUserId, setUpdatingUserId] = useState(null);
@@ -53,13 +55,22 @@ const Users = () => {
     fetchUsers();
   }, [isSuperAdmin, navigate]);
 
-  const updateRole = async (targetUserId, role) => {
+  const updateRole = async (targetUserId, role, targetName) => {
+    const action = role === 'admin' ? 'promote to Admin' : 'remove Admin from';
+    const confirmed = await toast.confirm(
+      'Change Role',
+      `Are you sure you want to ${action} ${targetName}?`,
+      'warning'
+    );
+    if (!confirmed) return;
+
     setUpdatingUserId(targetUserId);
     try {
       await api.put(`/users/${targetUserId}/role`, { role });
       await fetchUsers();
+      toast.success('Role Updated', `${targetName}'s role has been changed to ${role}.`);
     } catch (e) {
-      alert(e.response?.data?.detail || 'Failed to update user role');
+      toast.error('Role Update Failed', e.response?.data?.detail || 'Could not update user role.');
     } finally {
       setUpdatingUserId(null);
     }
@@ -150,12 +161,12 @@ const Users = () => {
                         ) : (
                           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
                             {listedUser.role === 'user' && (
-                              <button className="btn btn-secondary" disabled={updatingUserId === listedUser.id} onClick={() => updateRole(listedUser.id, 'admin')} style={{ padding: '0.5rem 0.75rem' }}>
+                              <button className="btn btn-secondary" disabled={updatingUserId === listedUser.id} onClick={() => updateRole(listedUser.id, 'admin', listedUser.name)} style={{ padding: '0.5rem 0.75rem' }}>
                                 <UserCheck size={16} /> Make admin
                               </button>
                             )}
                             {listedUser.role === 'admin' && (
-                              <button className="btn btn-secondary" disabled={updatingUserId === listedUser.id} onClick={() => updateRole(listedUser.id, 'user')} style={{ padding: '0.5rem 0.75rem' }}>
+                              <button className="btn btn-secondary" disabled={updatingUserId === listedUser.id} onClick={() => updateRole(listedUser.id, 'user', listedUser.name)} style={{ padding: '0.5rem 0.75rem' }}>
                                 <X size={16} /> Remove admin
                               </button>
                             )}

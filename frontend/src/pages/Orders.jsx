@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 import { Package, Clock, CheckCircle, Truck, FileText } from 'lucide-react';
 
 const Orders = () => {
   const { user } = useContext(AuthContext);
+  const toast = useToast();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
@@ -28,9 +30,10 @@ const Orders = () => {
   const handleStatusChange = async (orderId, newStatus) => {
     try {
       await api.put(`/orders/${orderId}/status`, { status: newStatus });
+      toast.success('Status Updated', `Order #${orderId} status changed to "${newStatus}".`);
       fetchOrders();
-    } catch (e) {
-      alert("Failed to update status");
+    } catch {
+      toast.error('Update Failed', 'Could not update the order status. Please try again.');
     }
   };
 

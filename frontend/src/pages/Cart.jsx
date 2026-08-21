@@ -1,6 +1,7 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { CartContext } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import { Trash2, ShoppingCart, CreditCard, CheckCircle, Copy, Mail } from 'lucide-react';
@@ -8,9 +9,9 @@ import { Trash2, ShoppingCart, CreditCard, CheckCircle, Copy, Mail } from 'lucid
 const Cart = () => {
   const { cart, fetchCart, removeFromCart } = useContext(CartContext);
   const { user } = useContext(AuthContext);
+  const toast = useToast();
   const navigate = useNavigate();
   const [checkingOut, setCheckingOut] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
   const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
   
   // Admin state
@@ -33,7 +34,7 @@ const Cart = () => {
 
   const handleCopyEmail = (email) => {
     navigator.clipboard.writeText(email);
-    // Simple visual feedback could be added here
+    toast.success('Copied', 'Email address copied to clipboard.');
   };
 
   if (isAdminRole) {
@@ -120,31 +121,35 @@ const Cart = () => {
     return cart.items.reduce((total, item) => total + (item.product.base_price * item.quantity), 0);
   };
 
+  const handleRemoveItem = async (item) => {
+    const confirmed = await toast.confirm(
+      'Remove Item',
+      `Remove "${item.product.name}" from your cart?`,
+      'danger'
+    );
+    if (confirmed) removeFromCart(item.id);
+  };
+
   const handleCheckout = async () => {
+    const confirmed = await toast.confirm(
+      'Place Order',
+      'Confirm your order? You will be redirected to your orders page.',
+      'info'
+    );
+    if (!confirmed) return;
+
     setCheckingOut(true);
     try {
       await api.post('/orders/create');
       await fetchCart();
-      setSuccessMessage('Order placed successfully!');
-      setTimeout(() => {
-        navigate('/orders');
-      }, 2000);
-    } catch (error) {
-      alert("Error placing order.");
+      toast.success('Order Placed', 'Your order has been submitted successfully!');
+      setTimeout(() => navigate('/orders'), 1200);
+    } catch {
+      toast.error('Checkout Failed', 'Could not place your order. Please try again.');
     } finally {
       setCheckingOut(false);
     }
   };
-
-  if (successMessage) {
-    return (
-      <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-        <CheckCircle size={80} style={{ color: 'var(--accent-color)', marginBottom: '2rem' }} />
-        <h2 style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>Success!</h2>
-        <p style={{ color: 'var(--text-muted)' }}>{successMessage}</p>
-      </div>
-    );
-  }
 
   return (
     <div className="animate-fade-in" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -182,8 +187,14 @@ const Cart = () => {
                     <td style={{ padding: '1.5rem', fontWeight: 600 }}>{item.quantity}</td>
                     <td style={{ padding: '1.5rem', fontWeight: 600, color: 'var(--primary-color)' }}>${(item.product.base_price * item.quantity).toFixed(2)}</td>
                     <td style={{ padding: '1.5rem', textAlign: 'right' }}>
-                      <button onClick={() => removeFromCart(item.id)} style={{ background: 'none', border: 'none', color: '#ef4444', padding: '0.5rem', borderRadius: '0.5rem', cursor: 'pointer' }}>
-                        <Trash2 size={20} />
+                      <button
+                        className="btn-icon"
+                        onClick={() => handleRemoveItem(item)}
+                        style={{ color: 'var(--brand-danger)' }}
+                        title="Remove item"
+                        id={`cart-remove-${item.id}`}
+                      >
+                        <Trash2 size={18} />
                       </button>
                     </td>
                   </tr>
@@ -206,7 +217,7 @@ const Cart = () => {
             <span>Calculated at checkout</span>
           </div>
           
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', fontWeight: 700, fontSize: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2rem', paddingTop: '1rem', borderTop: '1px solid var(--glass-border-subtle)', fontWeight: 700, fontSize: '1.5rem' }}>
             <span>Total</span>
             <span style={{ color: 'var(--primary-color)' }}>${calculateTotal().toFixed(2)}</span>
           </div>

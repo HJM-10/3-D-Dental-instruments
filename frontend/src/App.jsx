@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -12,44 +13,62 @@ import Orders from './pages/Orders';
 import Users from './pages/Users';
 import Analytics from './pages/Analytics';
 import CustomCursor from './components/CustomCursor';
-import GlobalToast from './components/GlobalToast';
+import ApiErrorListener from './components/ApiErrorListener';
 import ProductCustomizer3D from './components/ProductCustomizer3D';
+
+function NotFound() {
+  return (
+    <div style={{
+      minHeight: '60vh', display: 'flex', flexDirection: 'column',
+      alignItems: 'center', justifyContent: 'center', gap: '1rem', textAlign: 'center',
+    }}>
+      <h1 style={{ fontSize: '5rem', fontWeight: 900, opacity: 0.15 }}>404</h1>
+      <h2>Page Not Found</h2>
+      <p style={{ color: 'var(--text-muted)' }}>The page you're looking for doesn't exist.</p>
+    </div>
+  );
+}
+
 function App() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <CustomCursor />
-        <GlobalToast />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<Login />} />
+      <ToastProvider>
+        <CartProvider>
+          <CustomCursor />
+          <ApiErrorListener />
+          <BrowserRouter>
+            <Routes>
+              {/* Public — login only */}
+              <Route path="/login" element={<Login />} />
 
-            <Route element={<ProtectedRoute publicRoute={true} />}>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/categories" element={<Categories />} />
-              <Route path="/products/:id" element={<ProductDetails />} />
-            </Route>
+              {/* All authenticated routes */}
+              <Route element={<ProtectedRoute />}>
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard"    element={<Dashboard />} />
+                <Route path="/categories"   element={<Categories />} />
+                <Route path="/products/:id" element={<ProductDetails />} />
+                <Route path="/cart"         element={<Cart />} />
+                <Route path="/orders"       element={<Orders />} />
+                <Route path="/settings"     element={<Settings />} />
+                <Route path="*"             element={<NotFound />} />
+              </Route>
 
-            <Route element={<ProtectedRoute />}>
-              <Route path="/cart" element={<Cart />} />
-              <Route path="/orders" element={<Orders />} />
-              <Route path="/settings" element={<Settings />} />
-            </Route>
+              {/* Admin-only */}
+              <Route element={<ProtectedRoute adminOnly={true} />}>
+                <Route path="/analytics" element={<Analytics />} />
+                {/* /customize always requires a product ID — bare path redirects to catalog */}
+                <Route path="/customize" element={<Navigate to="/categories" replace />} />
+                <Route path="/customize/:id" element={<ProductCustomizer3D />} />
+              </Route>
 
-            <Route element={<ProtectedRoute superAdminOnly={true} />}>
-              <Route path="/users" element={<Users />} />
-            </Route>
-
-            <Route element={<ProtectedRoute adminOnly={true} />}>
-              <Route path="/analytics" element={<Analytics />} />
-              {/* /customize always requires a product ID — bare path redirects to catalog */}
-              <Route path="/customize" element={<Navigate to="/categories" replace />} />
-              <Route path="/customize/:id" element={<ProductCustomizer3D />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </CartProvider>
+              {/* Super admin-only */}
+              <Route element={<ProtectedRoute superAdminOnly={true} />}>
+                <Route path="/users" element={<Users />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </CartProvider>
+      </ToastProvider>
     </AuthProvider>
   );
 }
