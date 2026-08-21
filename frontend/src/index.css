@@ -731,8 +731,8 @@ select.input-field {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
   color: var(--text-secondary);
-  font-weight: 500;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: 1.05rem;
   transition: all var(--transition-base);
   position: relative;
   overflow: hidden;
@@ -753,7 +753,7 @@ select.input-field {
   color: var(--brand-primary);
   background: var(--bg-surface);
   box-shadow: var(--neu-shadow-in-sm);
-  font-weight: 600;
+  font-weight: 800;
 }
 .nav-item.active::before {
   content: '';
@@ -819,8 +819,8 @@ select.input-field {
 .topbar-right { display: flex; align-items: center; gap: 0.75rem; }
 
 .topbar-title {
-  font-weight: 700;
-  font-size: 1.05rem;
+  font-weight: 800;
+  font-size: 1.25rem;
   color: var(--text-primary);
 }
 
@@ -837,7 +837,7 @@ select.input-field {
   color: var(--text-muted);
 }
 .breadcrumb-sep { opacity: 0.5; }
-.breadcrumb-current { color: var(--text-primary); font-weight: 600; }
+.breadcrumb-current { color: var(--text-primary); font-weight: 800; font-size: 1.25rem; }
 
 /* User dropdown */
 .user-menu-trigger {

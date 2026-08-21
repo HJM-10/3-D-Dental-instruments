@@ -99,12 +99,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     if (autoLogoutTimer.current) clearTimeout(autoLogoutTimer.current);
-    try {
-      // Notify server to blacklist the token
-      await api.post('/auth/logout');
-    } catch {
-      // Best-effort — continue with client-side logout even if this fails
-    }
+    // Clean up local storage directly since backend token blacklisting isn't implemented
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);

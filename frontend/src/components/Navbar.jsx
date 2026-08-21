@@ -96,11 +96,7 @@ const Navbar = ({ toggleSidebar }) => {
 
         {/* Breadcrumb */}
         <nav className="breadcrumb desktop-only" aria-label="Breadcrumb">
-          <img
-            src="/logo.png"
-            alt="DNF Trading"
-            style={{ height: 28, width: 'auto', objectFit: 'contain', display: 'block' }}
-          />
+
           <ChevronRight size={14} className="breadcrumb-sep" />
           <span className="breadcrumb-current">{currentLabel}</span>
         </nav>

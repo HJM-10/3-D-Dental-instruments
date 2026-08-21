@@ -62,10 +62,11 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
           src="/logo.png"
           alt="DNF Trading"
           style={{
-            height: 44,
-            width: 'auto',
+            height: 80,
+            width: '100%',
             objectFit: 'contain',
             filter: 'drop-shadow(0 2px 8px rgba(58,123,213,0.25))',
+            margin: '0 auto'
           }}
         />
         <button

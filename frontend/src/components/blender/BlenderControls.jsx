@@ -35,9 +35,9 @@ function SceneSetupPanel({ schema, onSchemaUpdate }) {
   const inputStyle = {
     width: '100%',
     boxSizing: 'border-box',
-    background: 'rgba(0,0,0,0.25)',
-    border: '1px solid #555',
-    color: '#fff',
+    background: 'var(--input-bg)',
+    border: '1px solid var(--glass-border-subtle)',
+    color: 'var(--text-primary)',
     borderRadius: '6px',
     padding: '7px 10px',
     fontSize: '13px',
@@ -58,7 +58,7 @@ function SceneSetupPanel({ schema, onSchemaUpdate }) {
 
       {/* Generatable Object */}
       <div style={{ marginBottom: '12px' }}>
-        <label style={{ display: 'block', fontSize: '12px', color: '#bbb', marginBottom: '5px' }}>
+        <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '5px' }}>
           Generatable Object (drill)
         </label>
         {objects.length > 0 ? (
@@ -86,7 +86,7 @@ function SceneSetupPanel({ schema, onSchemaUpdate }) {
 
       {/* Slot Prefix */}
       <div style={{ marginBottom: '12px' }}>
-        <label style={{ display: 'block', fontSize: '12px', color: '#bbb', marginBottom: '5px' }}>
+        <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '5px' }}>
           Slot Object Prefix
         </label>
         <input
@@ -104,7 +104,7 @@ function SceneSetupPanel({ schema, onSchemaUpdate }) {
       {/* Slot Count + Z Offset */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
         <div>
-          <label style={{ display: 'block', fontSize: '12px', color: '#bbb', marginBottom: '5px' }}>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '5px' }}>
             Slot Count
           </label>
           <input
@@ -118,7 +118,7 @@ function SceneSetupPanel({ schema, onSchemaUpdate }) {
           />
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: '12px', color: '#bbb', marginBottom: '5px' }}>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '5px' }}>
             Drill Z Offset (m)
           </label>
           <input
@@ -225,10 +225,10 @@ export default function BlenderControls({
   const hasVisibleInputs = Object.keys(groups).length > 0;
 
   return (
-    <div style={{ padding: '20px', background: '#2c2c2c', borderRadius: '12px', color: '#fff' }}>
-      <h3 style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>Geometry Controls</span>
-        {isAdmin && <span style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 'normal' }}>Admin Mode</span>}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+      <h3 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0 }}>
+        <span style={{ fontWeight: '700', color: 'var(--text-primary)' }}>Geometry Controls</span>
+        {isAdmin && <span style={{ fontSize: '12px', color: 'var(--brand-warning)', fontWeight: 'normal' }}>Admin Mode</span>}
       </h3>
 
       {/* Admin: Scene Setup */}
@@ -238,8 +238,8 @@ export default function BlenderControls({
 
       {/* Admin: Global Scale */}
       {isAdmin && (
-        <div style={{ marginBottom: '25px', padding: '15px', border: '1px solid #4CAF50', borderRadius: '8px', background: 'rgba(76, 175, 80, 0.1)' }}>
-          <label style={{ fontSize: '14px', fontWeight: 'bold', display: 'block', marginBottom: '8px', color: '#4CAF50' }}>Global Model Scale</label>
+        <div className="neu-surface" style={{ marginBottom: '15px', padding: '15px', border: '1px solid var(--brand-success)' }}>
+          <label style={{ fontSize: '14px', fontWeight: 'bold', display: 'block', marginBottom: '8px', color: 'var(--brand-success)' }}>Global Model Scale</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <input
               type="range"
@@ -259,9 +259,9 @@ export default function BlenderControls({
       )}
 
       {/* Geometry Input Groups */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {!hasVisibleInputs && !isAdmin && (
-          <div style={{ padding: '14px', borderRadius: '8px', background: 'rgba(255,255,255,0.04)', border: '1px dashed rgba(255,255,255,0.12)', color: '#6b7280', fontSize: '13px', textAlign: 'center' }}>
+          <div style={{ padding: '14px', borderRadius: '8px', background: 'var(--bg-surface)', border: '1px dashed var(--glass-border-subtle)', color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center' }}>
             This product uses fixed parameters. Click &ldquo;Preview Drill&rdquo; to load the 3D model, then use the slot grid below to build your custom kit.
           </div>
         )}
@@ -269,13 +269,13 @@ export default function BlenderControls({
           if (!isAdmin && group.inputs.length === 0) return null;
 
           return (
-            <div key={key} style={{ border: '1px solid #444', padding: '15px', borderRadius: '8px', opacity: group.hidden && isAdmin ? 0.5 : 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', borderBottom: '1px solid #444', paddingBottom: '10px' }}>
-                <h4 style={{ margin: 0 }}>{group.object} <span style={{ color: '#aaa', fontWeight: 'normal' }}>({group.modifier})</span></h4>
+            <div key={key} className="neu-surface" style={{ padding: '15px', opacity: group.hidden && isAdmin ? 0.5 : 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', borderBottom: '2px solid var(--brand-primary)', paddingBottom: '10px' }}>
+                <h4 style={{ margin: 0, color: 'var(--brand-primary)', fontWeight: '800', fontSize: '1.1rem' }}>{group.object} <span style={{ color: 'var(--text-secondary)', fontWeight: 'normal' }}>({group.modifier})</span></h4>
                 {isAdmin && (
                   <button
                     onClick={() => toggleGroupVisibility(group.object, group.modifier)}
-                    style={{ background: 'transparent', border: '1px solid #666', color: '#fff', borderRadius: '4px', cursor: 'pointer', padding: '4px 8px', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
+                    style={{ background: 'transparent', border: '1px solid var(--glass-border-subtle)', color: 'var(--text-primary)', borderRadius: '4px', cursor: 'pointer', padding: '4px 8px', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
                   >
                     {group.hidden ? <><Eye size={12} /> Show</> : <><EyeOff size={12} /> Hide</>}
                   </button>
@@ -310,7 +310,7 @@ export default function BlenderControls({
                   return (
                     <div key={input.id} style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: isAdmin && input.hidden ? 'rgba(0,0,0,0.2)' : 'transparent', padding: isAdmin && input.hidden ? '10px' : '0', borderRadius: '8px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <label style={{ fontSize: '14px', fontWeight: 'bold' }}>
+                        <label style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>
                           {input.name}
                           {isAdmin && input.hidden && <span style={{ color: '#ff6b6b', marginLeft: '5px', fontSize: '12px' }}>(Hidden from client)</span>}
                         </label>
@@ -472,18 +472,8 @@ export default function BlenderControls({
             onGenerate(params);
           }}
           disabled={isLoading}
-          style={{
-            width: '100%',
-            padding: '11px',
-            background: '#3b82f6',
-            color: 'white',
-            border: 'none',
-            borderRadius: '7px',
-            cursor: isLoading ? 'not-allowed' : 'pointer',
-            fontWeight: '600',
-            fontSize: '14px',
-            opacity: isLoading ? 0.6 : 1,
-          }}
+          className="btn btn-primary"
+          style={{ width: '100%', padding: '11px', display: 'flex', justifyContent: 'center' }}
         >
           {isLoading ? 'Generating...' : (isAdmin ? 'Update Model & Save Defaults' : 'Preview Drill')}
         </button>
@@ -497,22 +487,8 @@ export default function BlenderControls({
               }
             }}
             disabled={!selectedSlot || isLoading}
-            style={{
-              width: '100%',
-              padding: '11px',
-              background: selectedSlot ? 'linear-gradient(135deg, #10b981, #059669)' : '#374151',
-              color: 'white',
-              border: selectedSlot ? 'none' : '1px dashed #555',
-              borderRadius: '7px',
-              cursor: selectedSlot && !isLoading ? 'pointer' : 'not-allowed',
-              fontWeight: '700',
-              fontSize: '14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              transition: 'all 0.2s ease',
-            }}
+            className={selectedSlot ? "btn btn-success" : "btn btn-secondary"}
+            style={{ width: '100%', padding: '11px', display: 'flex', justifyContent: 'center' }}
           >
             <Package size={16} />
             {selectedSlot ? `Add to ${selectedSlot} →` : 'Select a slot below first'}

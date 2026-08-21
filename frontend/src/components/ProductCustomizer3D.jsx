@@ -134,10 +134,10 @@ export default function ProductCustomizer3D() {
   }, [id]);
 
   return (
-    <div className="relative h-[calc(100vh-64px)] w-full bg-slate-900 text-slate-100 overflow-hidden shadow-2xl">
+    <div className="relative flex-1 w-full overflow-hidden rounded-xl shadow-2xl" style={{ minHeight: '600px' }}>
       
       {/* 3D Viewport Area */}
-      <div className="absolute inset-0 z-0 bg-slate-950 flex flex-col">
+      <div className="absolute inset-0 z-0 flex flex-col" style={{ background: 'var(--bg-deep)' }}>
         {(!schema && !modelUrl) ? (
           <div className="text-center p-8 m-auto">
             <Upload className="w-16 h-16 mx-auto mb-4 text-slate-500 opacity-50" />
@@ -195,21 +195,21 @@ export default function ProductCustomizer3D() {
 
       {/* Control Panel / Overlay */}
       {(schema || isAdminRole) && (
-        <div className="absolute top-4 right-4 z-20 w-80 lg:w-96 bg-slate-900/85 backdrop-blur-md border border-slate-700/50 flex flex-col max-h-[calc(100vh-96px)] overflow-hidden rounded-xl shadow-2xl">
-          <div className="p-5 border-b border-slate-800 bg-slate-900/80 sticky top-0 backdrop-blur z-10 flex items-center gap-3">
+        <div className="absolute top-4 right-4 z-20 w-80 lg:w-96 card flex flex-col max-h-[calc(100%-32px)] overflow-hidden p-0">
+          <div className="p-4 border-b border-gray-200/20 sticky top-0 backdrop-blur z-10 flex items-center gap-3">
              <div className="p-2 bg-blue-500/10 rounded-lg border border-blue-500/20">
-               <Sliders className="w-5 h-5 text-blue-400" />
+               <Sliders className="w-5 h-5 text-blue-500" />
              </div>
              <div>
-               <h2 className="text-lg font-semibold text-slate-100">Customization</h2>
-               <p className="text-xs text-slate-400">Configure geometry parameters</p>
+               <h2 className="text-lg font-bold text-primary">Customization</h2>
+               <p className="text-xs text-muted">Configure geometry parameters</p>
              </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
+          <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-slate-400 scrollbar-track-transparent">
             {!schema ? (
-              <div className="text-slate-400 bg-slate-800/50 p-4 rounded border border-slate-700/50 text-sm flex items-start gap-3">
-                 <Settings className="w-5 h-5 shrink-0 text-slate-500" />
+              <div className="text-muted bg-slate-100/50 p-4 rounded border border-slate-200/50 text-sm flex items-start gap-3">
+                 <Settings className="w-5 h-5 shrink-0 text-slate-400" />
                  <p>No customizable parameters (Geometry Nodes) were detected. Please upload a valid .blend template.</p>
               </div>
             ) : (
