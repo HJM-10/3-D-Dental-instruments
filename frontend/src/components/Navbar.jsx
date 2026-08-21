@@ -38,7 +38,8 @@ const Navbar = ({ toggleSidebar }) => {
 
   const isAdminRole  = user?.role === 'admin' || user?.role === 'super_admin';
   const cartCount    = cart?.items?.reduce((sum, i) => sum + i.quantity, 0) || 0;
-  const currentLabel = ROUTE_LABELS[location.pathname] || 'Dashboard';
+  const matchedRoute = Object.keys(ROUTE_LABELS).find(route => location.pathname.startsWith(route));
+  const currentLabel = matchedRoute ? ROUTE_LABELS[matchedRoute] : 'Dashboard';
   const roleInfo     = ROLE_BADGE[user?.role] || ROLE_BADGE.user;
 
   // Sync theme with document

@@ -308,7 +308,7 @@ export default function BlenderControls({
                   };
 
                   return (
-                    <div key={input.id} style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: isAdmin && input.hidden ? 'rgba(0,0,0,0.2)' : 'transparent', padding: isAdmin && input.hidden ? '10px' : '0', borderRadius: '8px' }}>
+                    <div key={input.id} style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: isAdmin && input.hidden ? 'var(--glass-bg-subtle)' : 'transparent', padding: isAdmin && input.hidden ? '10px' : '0', borderRadius: '8px', border: isAdmin && input.hidden ? '1px dashed var(--glass-border-subtle)' : 'none' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <label style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>
                           {input.name}
@@ -324,7 +324,7 @@ export default function BlenderControls({
                         )}
                       </div>
                       {isAdmin && (type === 'range' || type === 'number') && (
-                        <div style={{ display: 'grid', gridTemplateColumns: input.hidden ? '1fr 1fr' : '1fr 1fr 1fr', gap: '10px', fontSize: '11px', color: '#aaa', marginBottom: '8px', marginTop: '5px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: input.hidden ? '1fr 1fr' : '1fr 1fr 1fr', gap: '10px', fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '600', marginBottom: '8px', marginTop: '5px' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <label>Unit</label>
                             <select
@@ -351,7 +351,7 @@ export default function BlenderControls({
                                 const currentVal = params[input.id];
                                 if (currentVal !== undefined) handleChange(input.id, currentVal * ratio);
                               }}
-                              style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid #555', color: '#fff', borderRadius: '4px', padding: '5.5px' }}
+                              style={{ width: '100%', boxSizing: 'border-box', background: 'var(--input-bg)', border: '1px solid var(--glass-border-subtle)', color: 'var(--text-primary)', borderRadius: '4px', padding: '5.5px' }}
                             >
                               {Object.entries(UNIT_SCALERS).map(([k, info]) => (
                                 <option key={k} value={k} style={{ background: '#333' }}>{info.label}</option>
@@ -363,15 +363,15 @@ export default function BlenderControls({
                             <>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                 <label>Min (Native: {input.minimum ?? 'N/A'})</label>
-                                <input type="number" step="any" value={input.overrideMin !== undefined ? Number((input.overrideMin * scaler).toFixed(5)) : ''} placeholder="Default" onChange={(e) => updateSchemaField('overrideMin', e.target.value === '' ? undefined : parseFloat(e.target.value) / scaler)} style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid #555', color: '#fff', borderRadius: '4px', padding: '6px' }} />
+                                <input type="number" step="any" value={input.overrideMin !== undefined ? Number((input.overrideMin * scaler).toFixed(5)) : ''} placeholder="Default" onChange={(e) => updateSchemaField('overrideMin', e.target.value === '' ? undefined : parseFloat(e.target.value) / scaler)} style={{ width: '100%', boxSizing: 'border-box', background: 'var(--input-bg)', border: '1px solid var(--glass-border-subtle)', color: 'var(--text-primary)', borderRadius: '4px', padding: '6px' }} />
                               </div>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                 <label>Max (Native: {input.maximum ?? 'N/A'})</label>
-                                <input type="number" step="any" value={input.overrideMax !== undefined ? Number((input.overrideMax * scaler).toFixed(5)) : ''} placeholder="Default" onChange={(e) => updateSchemaField('overrideMax', e.target.value === '' ? undefined : parseFloat(e.target.value) / scaler)} style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid #555', color: '#fff', borderRadius: '4px', padding: '6px' }} />
+                                <input type="number" step="any" value={input.overrideMax !== undefined ? Number((input.overrideMax * scaler).toFixed(5)) : ''} placeholder="Default" onChange={(e) => updateSchemaField('overrideMax', e.target.value === '' ? undefined : parseFloat(e.target.value) / scaler)} style={{ width: '100%', boxSizing: 'border-box', background: 'var(--input-bg)', border: '1px solid var(--glass-border-subtle)', color: 'var(--text-primary)', borderRadius: '4px', padding: '6px' }} />
                               </div>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                 <label>Step</label>
-                                <input type="number" step="any" value={input.overrideStep !== undefined ? Number((input.overrideStep * scaler).toFixed(5)) : ''} placeholder={`Default (${Number((defaultStep * scaler).toFixed(5))})`} onChange={(e) => updateSchemaField('overrideStep', e.target.value === '' ? undefined : parseFloat(e.target.value) / scaler)} style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid #555', color: '#fff', borderRadius: '4px', padding: '6px' }} />
+                                <input type="number" step="any" value={input.overrideStep !== undefined ? Number((input.overrideStep * scaler).toFixed(5)) : ''} placeholder={`Default (${Number((defaultStep * scaler).toFixed(5))})`} onChange={(e) => updateSchemaField('overrideStep', e.target.value === '' ? undefined : parseFloat(e.target.value) / scaler)} style={{ width: '100%', boxSizing: 'border-box', background: 'var(--input-bg)', border: '1px solid var(--glass-border-subtle)', color: 'var(--text-primary)', borderRadius: '4px', padding: '6px' }} />
                               </div>
                             </>
                           )}
@@ -388,7 +388,7 @@ export default function BlenderControls({
                                 updateSchemaField('default', v);
                                 if (v !== undefined) handleChange(input.id, v);
                               }}
-                              style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid #555', color: '#fff', borderRadius: '4px', padding: '6px' }}
+                              style={{ width: '100%', boxSizing: 'border-box', background: 'var(--input-bg)', border: '1px solid var(--glass-border-subtle)', color: 'var(--text-primary)', borderRadius: '4px', padding: '6px' }}
                             />
                           </div>
                         </div>
@@ -409,7 +409,7 @@ export default function BlenderControls({
                         </div>
                       )}
 
-                      {!isAdmin && type === 'number' && (
+                      {(!isAdmin || (isAdmin && !input.hidden)) && type === 'number' && (
                         <input
                           type="number"
                           min={input.overrideMin !== undefined ? effMin * scaler : (input.minimum !== undefined ? input.minimum * scaler : undefined)}
@@ -421,7 +421,7 @@ export default function BlenderControls({
                             if (input.type === 'integer') parsed = Math.round(parsed);
                             handleChange(input.id, parsed);
                           }}
-                          style={{ padding: '8px', borderRadius: '4px', border: 'none' }}
+                          style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--glass-border-subtle)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
                         />
                       )}
 
@@ -443,7 +443,7 @@ export default function BlenderControls({
                           type="text"
                           value={val}
                           onChange={(e) => handleChange(input.id, e.target.value)}
-                          style={{ padding: '8px', borderRadius: '4px', border: 'none' }}
+                          style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--glass-border-subtle)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
                         />
                       )}
                     </div>

@@ -360,17 +360,15 @@ export default function BlenderViewer({
   return (
     <div
       style={{
-        height: '600px',
+        height: '100%',
         width: '100%',
-        borderRadius: '12px',
         overflow: 'hidden',
-        background: '#111827',
         position: 'relative',
       }}
     >
       {!modelUrl && <EmptySlate />}
 
-      <Canvas camera={{ position: [3, 3, 3], fov: 45, near: 0.01, far: 1000 }}>
+      <Canvas camera={{ position: [1.2, 1.5, 1.2], fov: 45, near: 0.01, far: 100 }}>
         <ambientLight intensity={1.2} />
         <directionalLight position={[4, 6, 4]} intensity={2} />
 

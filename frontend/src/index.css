@@ -286,6 +286,10 @@ h5 { font-size: 0.95rem; font-weight: 600; }
   border-color: var(--brand-primary);
 }
 
+.card:hover::after {
+  opacity: 0;
+}
+
 .card-flat {
   box-shadow: var(--neu-shadow-out);
   border: none;
