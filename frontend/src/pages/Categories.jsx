@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { CartContext } from '../context/CartContext';
 import api from '../services/api';
-import { Plus, Package, Box, ShoppingCart, Image as ImageIcon, ChevronLeft, ChevronRight, X, Edit3 } from 'lucide-react';
+import { Plus, Package, Box, ShoppingCart, Image as ImageIcon, ChevronLeft, ChevronRight, X, Edit3, Trash2, Lock, Unlock } from 'lucide-react';
 
 const Categories = () => {
   const navigate = useNavigate();
@@ -24,9 +24,11 @@ const Categories = () => {
 
   // Category Modal State
   const [showCatModal, setShowCatModal] = useState(false);
+  const [editingCatId, setEditingCatId] = useState(null);
   const [newCatName, setNewCatName] = useState('');
   const [newCatDesc, setNewCatDesc] = useState('');
   const [newCatImage, setNewCatImage] = useState(null);
+  const [newCatPrivate, setNewCatPrivate] = useState(false);
   const [selectedUncategorized, setSelectedUncategorized] = useState([]);
 
   // Product Modal State
@@ -152,22 +154,57 @@ const Categories = () => {
   const handleAddCategory = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/categories/', { 
-        name: newCatName, 
-        description: newCatDesc,
-        image: newCatImage,
-        product_ids: selectedUncategorized
-      });
+      if (editingCatId) {
+        await api.put(`/categories/${editingCatId}`, {
+          name: newCatName, 
+          description: newCatDesc,
+          image: newCatImage,
+          is_private: newCatPrivate
+        });
+      } else {
+        await api.post('/categories/', { 
+          name: newCatName, 
+          description: newCatDesc,
+          image: newCatImage,
+          product_ids: selectedUncategorized,
+          is_private: newCatPrivate
+        });
+      }
       setShowCatModal(false);
+      setEditingCatId(null);
       setNewCatName('');
       setNewCatDesc('');
       setNewCatImage(null);
+      setNewCatPrivate(false);
       setSelectedUncategorized([]);
+      fetchCategories();
+      fetchProducts();
+      if (!editingCatId) fetchUncategorized();
+    } catch {
+      alert("Error saving category");
+    }
+  };
+
+  const handleEditCategory = (cat) => {
+    setEditingCatId(cat.id);
+    setNewCatName(cat.name);
+    setNewCatDesc(cat.description || '');
+    setNewCatImage(cat.image || null);
+    setNewCatPrivate(cat.is_private || false);
+    setShowCatModal(true);
+  };
+
+  const handleDeleteCategory = async (id, e) => {
+    e.stopPropagation();
+    if (!window.confirm("Are you sure you want to delete this category? Products inside will become uncategorized.")) return;
+    try {
+      await api.delete(`/categories/${id}`);
+      if (selectedCategory?.id === id) clearCategorySelection();
       fetchCategories();
       fetchProducts();
       fetchUncategorized();
     } catch {
-      alert("Error adding category");
+      alert("Error deleting category");
     }
   };
 
@@ -227,7 +264,14 @@ const Categories = () => {
         
         {isAdminRole && (
           <div style={{ display: 'flex', gap: '1rem' }}>
-            <button className="btn btn-secondary" onClick={() => setShowCatModal(true)}>
+            <button className="btn btn-secondary" onClick={() => {
+              setEditingCatId(null);
+              setNewCatName('');
+              setNewCatDesc('');
+              setNewCatImage(null);
+              setNewCatPrivate(false);
+              setShowCatModal(true);
+            }}>
               <Plus size={18} /> New Category
             </button>
             <button className="btn btn-primary" onClick={() => setShowProdModal(true)}>
@@ -247,10 +291,23 @@ const Categories = () => {
                 <div style={{ width: '3rem', height: '3rem', borderRadius: '0.5rem', background: cat.image ? `url(${cat.image}) center/cover` : 'var(--primary-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary-color)', flexShrink: 0 }}>
                   {!cat.image && <Box size={20} />}
                 </div>
-                <div>
-                  <h4 style={{ fontWeight: 600, fontSize: '1rem', margin: 0 }}>{cat.name}</h4>
+                <div style={{ flex: 1 }}>
+                  <h4 style={{ fontWeight: 600, fontSize: '1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    {cat.name} 
+                    {cat.is_private && <Lock size={12} style={{ color: 'var(--text-muted)' }} />}
+                  </h4>
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '120px' }}>{cat.description || 'No description'}</p>
                 </div>
+                {isAdminRole && (
+                  <div style={{ display: 'flex', gap: '0.25rem' }}>
+                    <button onClick={(e) => { e.stopPropagation(); handleEditCategory(cat); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem' }}>
+                      <Edit3 size={16} />
+                    </button>
+                    <button onClick={(e) => handleDeleteCategory(cat.id, e)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.25rem' }}>
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -377,8 +434,16 @@ const Categories = () => {
                 <label>Description</label>
                 <textarea className="input-field" value={newCatDesc} onChange={e => setNewCatDesc(e.target.value)} rows={3} />
               </div>
+              
+              <div className="input-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <input type="checkbox" id="cat-private" checked={newCatPrivate} onChange={e => setNewCatPrivate(e.target.checked)} />
+                <label htmlFor="cat-private" style={{ margin: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                  {newCatPrivate ? <Lock size={14} /> : <Unlock size={14} />}
+                  Private Category (Only admins can see this)
+                </label>
+              </div>
 
-              {uncategorized.length > 0 && (
+              {!editingCatId && uncategorized.length > 0 && (
                 <div className="input-group" style={{ background: 'var(--bg-base)', padding: '1rem', borderRadius: '0.5rem' }}>
                   <label style={{ marginBottom: '0.5rem' }}>Assign Uncategorized Products</label>
                   <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>Select products that currently have no category to move them here instantly.</p>
@@ -400,7 +465,9 @@ const Categories = () => {
                 </div>
               )}
 
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '1rem' }}>Create Category</button>
+              <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '1rem' }}>
+                {editingCatId ? 'Save Changes' : 'Create Category'}
+              </button>
             </form>
           </div>
         </div>

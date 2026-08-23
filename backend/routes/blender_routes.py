@@ -128,7 +128,12 @@ def run_blender_generation(job_id: str, model_id: str, parameters: dict, output_
         jobs[job_id]["status"] = "completed"
         jobs[job_id]["modelUrl"] = f"/generated/{os.path.basename(output_path)}"
     except subprocess.CalledProcessError as e:
-        print(f"Blender generate error: {e.stderr.decode()}\nStdout: {e.stdout.decode()}")
+        err_msg = e.stderr.decode() if getattr(e, 'stderr', None) else str(e)
+        print(f"Blender generate error: {err_msg}\nStdout: {e.stdout.decode() if getattr(e, 'stdout', None) else ''}")
+        jobs[job_id]["status"] = "failed"
+        jobs[job_id]["error"] = err_msg
+    except Exception as e:
+        print(f"Blender generate unexpected error: {e}")
         jobs[job_id]["status"] = "failed"
         jobs[job_id]["error"] = str(e)
     finally:

@@ -7,6 +7,9 @@ class UserCreate(BaseModel):
     name: str
     email: EmailStr
     password: str
+    business: Optional[str] = None
+    country: Optional[str] = None
+    phone_number: Optional[str] = None
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -18,6 +21,11 @@ class UserResponse(BaseModel):
     email: EmailStr
     role: str
     profile_image: Optional[str] = None
+    business: Optional[str] = None
+    country: Optional[str] = None
+    phone_number: Optional[str] = None
+    is_approved: bool
+    ip_address: Optional[str] = None
     created_at: datetime
     class Config:
         from_attributes = True
@@ -28,6 +36,7 @@ class CategoryCreate(BaseModel):
     description: Optional[str] = None
     image: Optional[str] = None
     product_ids: Optional[List[int]] = []
+    is_private: Optional[bool] = False
 
 class CategoryResponse(CategoryCreate):
     id: int

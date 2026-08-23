@@ -15,7 +15,8 @@ def create_default_admin():
             name="Admin User",
             email=admin_email,
             password=hashed_password,
-            role="super_admin"
+            role="super_admin",
+            is_approved=True
         )
         db.add(admin_user)
         db.commit()

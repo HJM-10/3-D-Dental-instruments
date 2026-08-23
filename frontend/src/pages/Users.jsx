@@ -76,6 +76,19 @@ const Users = () => {
     }
   };
 
+  const approveUser = async (targetUserId, targetName) => {
+    setUpdatingUserId(targetUserId);
+    try {
+      await api.put(`/users/${targetUserId}/approve`);
+      await fetchUsers();
+      toast.success('User Approved', `${targetName} has been approved.`);
+    } catch (e) {
+      toast.error('Approval Failed', e.response?.data?.detail || 'Could not approve user.');
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
+
   if (loading) {
     return <div className="animate-fade-in" style={{ padding: '2rem' }}>Loading users...</div>;
   }
@@ -106,8 +119,9 @@ const Users = () => {
             <thead>
               <tr style={{ background: 'var(--bg-base)' }}>
                 <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Profile</th>
-                <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Name</th>
-                <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Email</th>
+                <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Info</th>
+                <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Contact</th>
+                <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Status / IP</th>
                 <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Role</th>
                 <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Joined</th>
                 {isSuperAdmin && <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Access</th>}
@@ -130,8 +144,24 @@ const Users = () => {
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: '1rem 1.5rem', fontWeight: 600 }}>{listedUser.name}</td>
-                    <td style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)' }}>{listedUser.email}</td>
+                    <td style={{ padding: '1rem 1.5rem' }}>
+                      <div style={{ fontWeight: 600 }}>{listedUser.name}</div>
+                      {(listedUser.business || listedUser.country) && (
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                          {listedUser.business} {listedUser.business && listedUser.country && '-'} {listedUser.country}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)' }}>
+                      <div>{listedUser.email}</div>
+                      {listedUser.phone_number && <div style={{ fontSize: '0.8rem', marginTop: '0.25rem' }}>{listedUser.phone_number}</div>}
+                    </td>
+                    <td style={{ padding: '1rem 1.5rem' }}>
+                      <div style={{ fontWeight: 700, color: listedUser.is_approved ? 'var(--brand-primary)' : 'var(--text-muted)' }}>
+                        {listedUser.is_approved ? 'Approved' : 'Pending'}
+                      </div>
+                      {listedUser.ip_address && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>{listedUser.ip_address}</div>}
+                    </td>
                     <td style={{ padding: '1rem 1.5rem' }}>
                       <span style={{
                         display: 'inline-flex',
@@ -160,12 +190,17 @@ const Users = () => {
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 700 }}>Protected</span>
                         ) : (
                           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
-                            {listedUser.role === 'user' && (
+                            {!listedUser.is_approved && (
+                              <button className="btn btn-primary" disabled={updatingUserId === listedUser.id} onClick={() => approveUser(listedUser.id, listedUser.name)} style={{ padding: '0.5rem 0.75rem' }}>
+                                <ShieldCheck size={16} /> Approve
+                              </button>
+                            )}
+                            {listedUser.is_approved && listedUser.role === 'user' && (
                               <button className="btn btn-secondary" disabled={updatingUserId === listedUser.id} onClick={() => updateRole(listedUser.id, 'admin', listedUser.name)} style={{ padding: '0.5rem 0.75rem' }}>
                                 <UserCheck size={16} /> Make admin
                               </button>
                             )}
-                            {listedUser.role === 'admin' && (
+                            {listedUser.is_approved && listedUser.role === 'admin' && (
                               <button className="btn btn-secondary" disabled={updatingUserId === listedUser.id} onClick={() => updateRole(listedUser.id, 'user', listedUser.name)} style={{ padding: '0.5rem 0.75rem' }}>
                                 <X size={16} /> Remove admin
                               </button>

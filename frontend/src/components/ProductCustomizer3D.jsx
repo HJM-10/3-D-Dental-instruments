@@ -204,27 +204,42 @@ export default function ProductCustomizer3D() {
         minHeight: 0,
       }}>
         {(!schema && !modelUrl) ? (
-          <div style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            justifyContent: 'center', height: '100%', textAlign: 'center', padding: '2rem',
-          }}>
-            <Upload style={{ width: '4rem', height: '4rem', marginBottom: '1rem', color: '#64748b', opacity: 0.5 }} />
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 500, marginBottom: '0.5rem', color: '#cbd5e1' }}>
-              Upload 3D Template
-            </h2>
-            <p style={{ color: '#64748b', marginBottom: '1.5rem', maxWidth: '28rem', fontSize: '0.875rem' }}>
-              Upload a .blend file with Geometry Nodes to extract schema, or upload a .glb to view directly.
-            </p>
-            {error && (
-              <div style={{ marginBottom: '1rem', color: '#f87171', background: 'rgba(127,29,29,0.2)', padding: '0.75rem', borderRadius: '0.375rem' }}>
-                {error}
-              </div>
-            )}
-            <button onClick={() => fileInputRef.current?.click()} disabled={isUploading} className="btn btn-primary">
-              {isUploading ? 'Extracting Schema...' : 'Select File (.blend, .glb)'}
-            </button>
-            <input type="file" accept=".blend,.glb,.gltf" ref={fileInputRef} style={{ display: 'none' }} onChange={handleFileUpload} />
-          </div>
+          isAdminRole ? (
+            <div style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center',
+              justifyContent: 'center', height: '100%', textAlign: 'center', padding: '2rem',
+            }}>
+              <Upload style={{ width: '4rem', height: '4rem', marginBottom: '1rem', color: '#64748b', opacity: 0.5 }} />
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 500, marginBottom: '0.5rem', color: '#cbd5e1' }}>
+                Upload 3D Template
+              </h2>
+              <p style={{ color: '#64748b', marginBottom: '1.5rem', maxWidth: '28rem', fontSize: '0.875rem' }}>
+                Upload a .blend file with Geometry Nodes to extract schema, or upload a .glb to view directly.
+              </p>
+              {error && (
+                <div style={{ marginBottom: '1rem', color: '#f87171', background: 'rgba(127,29,29,0.2)', padding: '0.75rem', borderRadius: '0.375rem' }}>
+                  {error}
+                </div>
+              )}
+              <button onClick={() => fileInputRef.current?.click()} disabled={isUploading} className="btn btn-primary">
+                {isUploading ? 'Extracting Schema...' : 'Select File (.blend, .glb)'}
+              </button>
+              <input type="file" accept=".blend,.glb,.gltf" ref={fileInputRef} style={{ display: 'none' }} onChange={handleFileUpload} />
+            </div>
+          ) : (
+            <div style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center',
+              justifyContent: 'center', height: '100%', textAlign: 'center', padding: '2rem',
+            }}>
+              <Settings style={{ width: '4rem', height: '4rem', marginBottom: '1rem', color: '#64748b', opacity: 0.5 }} />
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 500, marginBottom: '0.5rem', color: '#cbd5e1' }}>
+                3D Model Unavailable
+              </h2>
+              <p style={{ color: '#64748b', marginBottom: '1.5rem', maxWidth: '28rem', fontSize: '0.875rem' }}>
+                The 3D customization model for this product has not been set up yet.
+              </p>
+            </div>
+          )
         ) : (
           <>
             {isGenerating && (
@@ -332,59 +347,78 @@ export default function ProductCustomizer3D() {
             </button>
           </div>
           
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
-            {Array.from({ length: schema.slotCount || 0 }).map((_, i) => {
-              const numPart = String(i + 1).padStart(3, '0');
-              const slotName = `${schema.slotPrefix || 'Slot.'}${numPart}`;
-              const isFilled = !!filledSlots[slotName];
-              const isSelected = selectedSlot === slotName;
-              
-              return (
-                <div 
-                  key={slotName}
-                  onClick={() => setSelectedSlot(slotName)}
-                  style={{
-                    padding: '1rem',
-                    borderRadius: '0.5rem',
-                    border: `2px solid ${isSelected ? 'var(--brand-primary)' : 'var(--glass-border-subtle)'}`,
-                    background: isFilled ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-surface)',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    position: 'relative'
-                  }}
-                >
-                  <div style={{ fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>{slotName}</div>
-                  {isFilled ? (
-                    <>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                        {Object.entries(filledSlots[slotName]).map(([k, v]) => (
-                          <div key={k}>{k}: {typeof v === 'number' ? v.toFixed(2) : v}</div>
-                        ))}
-                      </div>
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setFilledSlots(prev => {
-                            const next = { ...prev };
-                            delete next[slotName];
-                            return next;
-                          });
-                          if (selectedSlot === slotName) setSelectedSlot(null);
-                        }}
-                        style={{
-                          position: 'absolute', top: '0.5rem', right: '0.5rem',
-                          background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1.2rem', padding: 0
-                        }}
-                      >
-                        &times;
-                      </button>
-                    </>
-                  ) : (
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Empty (Click to select)</div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="table-wrapper">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ background: 'var(--bg-base)', borderBottom: '1px solid var(--glass-border-subtle)' }}>
+                  <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Slot</th>
+                  <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Status</th>
+                  {schema.parameters && Object.keys(schema.parameters).map(param => (
+                    <th key={param} style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                      {param}
+                    </th>
+                  ))}
+                  <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from({ length: schema.slotCount || 0 }).map((_, i) => {
+                  const numPart = String(i + 1).padStart(3, '0');
+                  const slotName = `${schema.slotPrefix || 'Slot.'}${numPart}`;
+                  const isFilled = !!filledSlots[slotName];
+                  const isSelected = selectedSlot === slotName;
+                  
+                  return (
+                    <tr 
+                      key={slotName}
+                      onClick={() => setSelectedSlot(slotName)}
+                      style={{
+                        background: isSelected ? 'rgba(59, 130, 246, 0.1)' : isFilled ? 'rgba(16, 185, 129, 0.05)' : 'transparent',
+                        borderBottom: '1px solid var(--border-color)',
+                        cursor: 'pointer',
+                        transition: 'background-color 0.2s ease',
+                      }}
+                    >
+                      <td style={{ padding: '1rem', fontWeight: 'bold', color: 'var(--text-primary)' }}>{slotName}</td>
+                      <td style={{ padding: '1rem' }}>
+                        {isFilled ? (
+                          <span style={{ color: 'var(--brand-primary)', fontSize: '0.75rem', fontWeight: 700, background: 'rgba(16, 185, 129, 0.2)', padding: '0.25rem 0.5rem', borderRadius: '1rem' }}>Configured</span>
+                        ) : (
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Empty</span>
+                        )}
+                      </td>
+                      {schema.parameters && Object.keys(schema.parameters).map(param => (
+                        <td key={param} style={{ padding: '1rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+                          {isFilled && filledSlots[slotName][param] !== undefined ? 
+                            (typeof filledSlots[slotName][param] === 'number' ? filledSlots[slotName][param].toFixed(2) : filledSlots[slotName][param]) 
+                            : '-'}
+                        </td>
+                      ))}
+                      <td style={{ padding: '1rem', textAlign: 'right' }}>
+                        {isFilled && (
+                          <button 
+                            className="btn-icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFilledSlots(prev => {
+                                const next = { ...prev };
+                                delete next[slotName];
+                                return next;
+                              });
+                              if (selectedSlot === slotName) setSelectedSlot(null);
+                            }}
+                            style={{ color: '#ef4444', border: 'none', background: 'transparent', fontSize: '1.25rem' }}
+                            title="Clear Slot"
+                          >
+                            &times;
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

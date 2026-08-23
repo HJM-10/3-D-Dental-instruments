@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from datetime import timedelta
 import models, schemas
@@ -8,7 +8,7 @@ from utils.auth import verify_password, get_password_hash, create_access_token, 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/signup", response_model=schemas.UserResponse)
-def signup(user: schemas.UserCreate, db: Session = Depends(get_db)):
+def signup(user: schemas.UserCreate, request: Request, db: Session = Depends(get_db)):
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -16,9 +16,21 @@ def signup(user: schemas.UserCreate, db: Session = Depends(get_db)):
     # First user owns the platform. Later role changes are controlled by the super admin.
     is_first_user = db.query(models.User).count() == 0
     role = "super_admin" if is_first_user else "user"
+    is_approved = True if is_first_user else False
+    ip_address = request.client.host if request.client else None
     
     hashed_password = get_password_hash(user.password)
-    new_user = models.User(name=user.name, email=user.email, password=hashed_password, role=role)
+    new_user = models.User(
+        name=user.name, 
+        email=user.email, 
+        password=hashed_password, 
+        role=role,
+        business=user.business,
+        country=user.country,
+        phone_number=user.phone_number,
+        is_approved=is_approved,
+        ip_address=ip_address
+    )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
@@ -35,6 +47,9 @@ def login(user: schemas.UserLogin, db: Session = Depends(get_db)):
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
     if not db_user or not verify_password(user.password, db_user.password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    
+    if not db_user.is_approved:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account pending admin approval")
     
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(

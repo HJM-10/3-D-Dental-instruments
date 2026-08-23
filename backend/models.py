@@ -11,6 +11,11 @@ class User(Base):
     password = Column(String, nullable=False)
     role = Column(String, default="user") # "super_admin", "admin", or "user"
     profile_image = Column(String, nullable=True)
+    business = Column(String, nullable=True)
+    country = Column(String, nullable=True)
+    phone_number = Column(String, nullable=True)
+    is_approved = Column(Boolean, default=False)
+    ip_address = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     carts = relationship("Cart", back_populates="user")
@@ -24,6 +29,7 @@ class Category(Base):
     name = Column(String, unique=True, index=True, nullable=False)
     description = Column(String, nullable=True)
     image = Column(String, nullable=True)
+    is_private = Column(Boolean, default=False)
     
     products = relationship("Product", back_populates="category")
 

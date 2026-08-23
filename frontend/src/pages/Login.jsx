@@ -61,6 +61,9 @@ const Login = () => {
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [name, setName]         = useState('');
+  const [business, setBusiness] = useState('');
+  const [country, setCountry]   = useState('');
+  const [phone, setPhone]       = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading]   = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -115,10 +118,10 @@ const Login = () => {
         clearAttempts();
         navigate(location.state?.returnTo || '/dashboard', { replace: true });
       } else {
-        await signup(name, email, password);
+        await signup(name, email, password, business, country, phone);
         clearAttempts();
-        toast.success('Account Created', 'Welcome to DNF Trading! You are now logged in.');
-        navigate('/dashboard', { replace: true });
+        toast.success('Account Pending Approval', 'Your account has been created and is pending admin approval. You can login once approved.');
+        switchTab('login');
       }
     } catch (error) {
       const msg = error.response?.data?.detail || error.message || 'Authentication failed';
@@ -147,6 +150,9 @@ const Login = () => {
     setEmail('');
     setPassword('');
     setName('');
+    setBusiness('');
+    setCountry('');
+    setPhone('');
     setShowPass(false);
   };
 
@@ -228,25 +234,72 @@ const Login = () => {
           {/* Form */}
           <form onSubmit={handleSubmit} noValidate>
             {tab === 'signup' && (
-              <div className="input-group">
-                <label htmlFor="auth-name">Full Name</label>
-                <div className="input-wrapper">
-                  <User size={16} className="input-icon" />
-                  <input
-                    id="auth-name"
-                    type="text"
-                    className={`input-field has-icon ${fieldErrors.name ? 'error' : ''}`}
-                    placeholder="John Smith"
-                    value={name}
-                    onChange={(e) => { setName(e.target.value); setFieldErrors(p => ({ ...p, name: '' })); }}
-                    autoComplete="name"
-                    disabled={loading || !!lockout}
-                  />
+              <>
+                <div className="input-group">
+                  <label htmlFor="auth-name">Full Name</label>
+                  <div className="input-wrapper">
+                    <User size={16} className="input-icon" />
+                    <input
+                      id="auth-name"
+                      type="text"
+                      className={`input-field has-icon ${fieldErrors.name ? 'error' : ''}`}
+                      placeholder="John Smith"
+                      value={name}
+                      onChange={(e) => { setName(e.target.value); setFieldErrors(p => ({ ...p, name: '' })); }}
+                      autoComplete="name"
+                      disabled={loading || !!lockout}
+                    />
+                  </div>
+                  {fieldErrors.name && (
+                    <span className="input-error"><AlertCircle size={12} /> {fieldErrors.name}</span>
+                  )}
                 </div>
-                {fieldErrors.name && (
-                  <span className="input-error"><AlertCircle size={12} /> {fieldErrors.name}</span>
-                )}
-              </div>
+
+                <div className="input-group">
+                  <label htmlFor="auth-business">Business Name</label>
+                  <div className="input-wrapper">
+                    <input
+                      id="auth-business"
+                      type="text"
+                      className={`input-field ${fieldErrors.business ? 'error' : ''}`}
+                      placeholder="Acme Corp"
+                      value={business}
+                      onChange={(e) => { setBusiness(e.target.value); setFieldErrors(p => ({ ...p, business: '' })); }}
+                      disabled={loading || !!lockout}
+                    />
+                  </div>
+                </div>
+
+                <div className="input-group">
+                  <label htmlFor="auth-country">Country</label>
+                  <div className="input-wrapper">
+                    <input
+                      id="auth-country"
+                      type="text"
+                      className={`input-field ${fieldErrors.country ? 'error' : ''}`}
+                      placeholder="USA"
+                      value={country}
+                      onChange={(e) => { setCountry(e.target.value); setFieldErrors(p => ({ ...p, country: '' })); }}
+                      disabled={loading || !!lockout}
+                    />
+                  </div>
+                </div>
+
+                <div className="input-group">
+                  <label htmlFor="auth-phone">Phone Number (Optional)</label>
+                  <div className="input-wrapper">
+                    <input
+                      id="auth-phone"
+                      type="tel"
+                      className="input-field"
+                      placeholder="+1 (555) 000-0000"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      disabled={loading || !!lockout}
+                    />
+                  </div>
+                </div>
+              </>
             )}
 
             <div className="input-group">

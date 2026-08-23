@@ -6,7 +6,7 @@ const api = axios.create({
 
 // Attach JWT to every request
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -18,10 +18,11 @@ api.interceptors.response.use(
     const status  = error.response?.status;
     const message = error.response?.data?.detail || error.message || 'An unexpected error occurred.';
 
-    // 401 — token invalid/expired: clear auth and redirect
-    if (status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+    // 401/403 — token invalid/expired/forbidden: clear auth and redirect
+    if (error.response && (status === 401 || status === 403)) {
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('user');
+      window.dispatchEvent(new Event('auth-error'));
       // Only redirect if not already on login
       if (!window.location.pathname.startsWith('/login')) {
         window.location.replace('/login');

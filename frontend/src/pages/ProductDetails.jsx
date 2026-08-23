@@ -21,7 +21,8 @@ import {
   Box,
   Save,
   UploadCloud,
-  X
+  X,
+  Share2
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
@@ -49,7 +50,7 @@ const trackProductEngagement = (productId, interactionType, startedAt, durationS
     view_ended_at: new Date().toISOString(),
     duration_seconds: Math.max(0, Math.round(durationSeconds)),
   };
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -364,9 +365,18 @@ const ProductDetails = () => {
           <ArrowLeft size={18} /> Back to catalog
         </button>
         {isAdminRole && (
-          <button className="btn btn-secondary" onClick={() => setEditModalOpen(true)}>
-            <Edit3 size={16} /> Edit Product
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button className="btn btn-secondary" onClick={() => {
+              const url = window.location.origin + '/products/' + product.id;
+              navigator.clipboard.writeText(url);
+              toast.success('Link Copied', 'Product share link copied to clipboard.');
+            }}>
+              <Share2 size={16} /> Copy Share Link
+            </button>
+            <button className="btn btn-secondary" onClick={() => setEditModalOpen(true)}>
+              <Edit3 size={16} /> Edit Product
+            </button>
+          </div>
         )}
       </div>
 
@@ -515,7 +525,7 @@ const ProductDetails = () => {
               <Edit3 size={18} /> Open 3D customization
             </button>
 
-            {product.model_3d_url && (
+            {product.model_3d_url && isAdminRole && (
               <a
                 className="btn btn-secondary product-secondary-action"
                 href={product.model_3d_url?.startsWith(`http`) ? product.model_3d_url : `${api.defaults.baseURL}${product.model_3d_url}`}
