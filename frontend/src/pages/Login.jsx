@@ -6,6 +6,7 @@ import {
   Mail, Lock, User, Eye, EyeOff, Sun, Moon,
   AlertCircle, Clock,
 } from 'lucide-react';
+import Footer from '../components/Footer';
 
 const LOCKOUT_KEY  = 'dnf_login_lockout';
 const ATTEMPTS_KEY = 'dnf_login_attempts';
@@ -333,6 +334,10 @@ const Login = () => {
         <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
           &copy; {new Date().getFullYear()} DNF Trading. All rights reserved.
         </p>
+        
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem', zoom: 0.85 }}>
+          <Footer />
+        </div>
       </div>
     </div>
   );

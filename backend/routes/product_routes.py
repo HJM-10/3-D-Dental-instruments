@@ -1,11 +1,29 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from typing import List
 import models, schemas
 from database import get_db
 from utils.auth import get_current_user, get_current_admin
+import os
+import uuid
+import shutil
 
 router = APIRouter(prefix="/products", tags=["products"])
+
+@router.post("/upload-image")
+def upload_image(file: UploadFile = File(...), current_user: models.User = Depends(get_current_admin)):
+    UPLOADS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "uploads"))
+    os.makedirs(UPLOADS_DIR, exist_ok=True)
+    
+    file_extension = os.path.splitext(file.filename)[1]
+    new_filename = f"{uuid.uuid4()}{file_extension}"
+    file_path = os.path.join(UPLOADS_DIR, new_filename)
+    
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+        
+    return {"url": f"/uploads/{new_filename}"}
+
 
 @router.get("/", response_model=List[schemas.ProductResponse])
 def get_products(db: Session = Depends(get_db)):

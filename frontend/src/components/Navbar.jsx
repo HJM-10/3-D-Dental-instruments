@@ -11,6 +11,7 @@ import {
 const ROUTE_LABELS = {
   '/dashboard':  'Dashboard',
   '/categories': 'Categories',
+  '/products':   'Product Details',
   '/cart':       'Cart',
   '/orders':     'Orders',
   '/settings':   'Settings',

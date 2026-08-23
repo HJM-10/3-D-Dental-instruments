@@ -113,6 +113,10 @@ class CartResponse(BaseModel):
 class OrderCreate(BaseModel):
     pass
 
+class CustomOrderCreate(BaseModel):
+    product_id: int
+    slots: Dict[str, Any]
+
 class OrderItemResponse(BaseModel):
     id: int
     product_id: int

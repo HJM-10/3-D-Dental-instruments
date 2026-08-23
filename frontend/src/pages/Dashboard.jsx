@@ -107,7 +107,7 @@ const Dashboard = () => {
                   overflow: 'hidden'
                 }}>
                   {prod.images && prod.images.length > 0 ? (
-                    <img src={prod.images[0]} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img src={prod.images[0].startsWith('http') || prod.images[0].startsWith('data:') ? prod.images[0] : `${api.defaults.baseURL}${prod.images[0]}`} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
                     <Package size={48} style={{ color: 'var(--primary-color)', opacity: 0.5 }} />
                   )}

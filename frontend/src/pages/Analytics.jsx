@@ -185,6 +185,80 @@ const DonutChart = ({ items }) => {
   );
 };
 
+const UserFlowHeatmap = ({ items }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const totalDuration = (items || []).reduce((sum, item) => sum + Number(item.total_duration_seconds || 0), 0);
+  const maxViews = Math.max(...(items || []).map(i => Number(i.total_views || 0)), 1);
+  
+  const content = (
+    <div className={`analytics-heatmap-container ${isExpanded ? 'expanded' : ''}`} onClick={!isExpanded ? () => setIsExpanded(true) : undefined} style={{ cursor: !isExpanded ? 'pointer' : 'default' }}>
+      <div className="analytics-panel-header">
+        <div>
+          <h3>User Flow & Journey Heatmap</h3>
+          <p>Visual map of user engagement paths across products</p>
+        </div>
+        {isExpanded && (
+          <button className="btn btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); setIsExpanded(false); }}>Close View</button>
+        )}
+      </div>
+      
+      {items?.length ? (
+        <div className="analytics-heatmap-grid" style={{ 
+          display: 'grid', 
+          gridTemplateColumns: isExpanded ? 'repeat(auto-fill, minmax(250px, 1fr))' : 'repeat(auto-fill, minmax(180px, 1fr))', 
+          gap: '1rem', 
+          marginTop: '1rem' 
+        }}>
+          {items.map((item, index) => {
+            const intensity = Math.min(1, Number(item.total_views || 0) / maxViews);
+            return (
+              <div key={item.product_id} className="heatmap-node" style={{
+                background: `rgba(245, 158, 11, ${Math.max(0.05, intensity * 0.4)})`,
+                border: `1px solid rgba(245, 158, 11, ${Math.max(0.2, intensity)})`,
+                padding: '1rem',
+                borderRadius: '8px',
+                position: 'relative',
+                transition: 'all 0.2s'
+              }}>
+                <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</h4>
+                <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Views:</span> <strong>{item.total_views}</strong></span>
+                  <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Time:</span> <strong>{seconds(item.total_duration_seconds)}</strong></span>
+                </div>
+                {isExpanded && (
+                  <div style={{ marginTop: '0.8rem', fontSize: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Unique Users:</span> <strong>{item.unique_viewers}</strong></span>
+                    <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Repeat Views:</span> <strong>{item.repeat_logged_in_views}</strong></span>
+                    <span style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.3rem', color: 'var(--brand-primary)' }}><span>3D Interaction:</span> <strong>{seconds(item.model_3d_seconds)}</strong></span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyBlock label="No user flow data yet" />
+      )}
+    </div>
+  );
+
+  if (isExpanded) {
+    return (
+      <div className="heatmap-modal-overlay animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(10, 10, 10, 0.95)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', backdropFilter: 'blur(8px)' }}>
+        <div className="analytics-chart-panel" style={{ width: '100%', maxWidth: '1200px', maxHeight: '90vh', overflowY: 'auto', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)' }}>
+          {content}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="analytics-chart-panel" style={{ gridColumn: '1 / -1' }}>
+      {content}
+    </div>
+  );
+};
+
 const Analytics = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -258,6 +332,10 @@ const Analytics = () => {
       <section className="analytics-grid analytics-grid-main">
         <SalesLineChart data={metrics.revenue_trend} />
         <DonutChart items={metrics.order_status_breakdown} />
+      </section>
+
+      <section style={{ display: 'grid', gridTemplateColumns: '1fr', marginBottom: '1.5rem' }}>
+        <UserFlowHeatmap items={metrics.product_engagement_table} />
       </section>
 
       <section className="analytics-grid">

@@ -33,6 +33,10 @@ GENERATED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "g
 os.makedirs(GENERATED_DIR, exist_ok=True)
 app.mount("/generated", StaticFiles(directory=GENERATED_DIR), name="generated")
 
+UPLOADS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "uploads"))
+os.makedirs(UPLOADS_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
+
 @app.get("/")
 def read_root():
     return {"message": "Welcome to DNF Trading API"}

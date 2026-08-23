@@ -19,7 +19,9 @@ import {
   Truck,
   XCircle,
   Box,
-  Save
+  Save,
+  UploadCloud,
+  X
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
@@ -117,6 +119,7 @@ const ProductDetails = () => {
           description: productRes.data.description || '',
           base_price: productRes.data.base_price,
           stock_amount: productRes.data.stock_amount,
+          images: productRes.data.images || []
         });
 
         const allProductsRes = await api.get('/products/');
@@ -270,6 +273,71 @@ const ProductDetails = () => {
                 <label>Description / Overview</label>
                 <textarea className="input-field" rows={4} value={editForm.description} onChange={e => setEditForm(prev => ({...prev, description: e.target.value}))} />
               </div>
+              <div className="input-group">
+                <label>Images</label>
+                <div 
+                  className="image-upload-zone" 
+                  style={{ border: '2px dashed var(--glass-border-subtle)', borderRadius: '8px', padding: '1.5rem', textAlign: 'center', background: 'var(--glass-bg)', cursor: 'pointer', position: 'relative' }}
+                  onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const files = e.dataTransfer.files;
+                    if (!files || files.length === 0) return;
+                    setAdding(true);
+                    try {
+                      const newImages = [...editForm.images];
+                      for (const file of files) {
+                        const formData = new FormData();
+                        formData.append('file', file);
+                        const res = await api.post('/products/upload-image', formData);
+                        if (res.data.url) newImages.push(res.data.url);
+                      }
+                      setEditForm(prev => ({ ...prev, images: newImages }));
+                      toast.success('Upload complete', 'Images uploaded');
+                    } catch (err) {
+                      toast.error('Upload failed', 'Could not upload image');
+                    } finally {
+                      setAdding(false);
+                    }
+                  }}
+                >
+                  <UploadCloud size={32} style={{ color: 'var(--brand-primary)', marginBottom: '0.5rem' }} />
+                  <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>Drag and drop images here, or click to select</p>
+                  <input type="file" multiple accept="image/*" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} onChange={async (e) => {
+                    const files = e.target.files;
+                    if (!files || files.length === 0) return;
+                    setAdding(true);
+                    try {
+                      const newImages = [...editForm.images];
+                      for (const file of files) {
+                        const formData = new FormData();
+                        formData.append('file', file);
+                        const res = await api.post('/products/upload-image', formData);
+                        if (res.data.url) newImages.push(res.data.url);
+                      }
+                      setEditForm(prev => ({ ...prev, images: newImages }));
+                      toast.success('Upload complete', 'Images uploaded');
+                    } catch (err) {
+                      toast.error('Upload failed', 'Could not upload image');
+                    } finally {
+                      setAdding(false);
+                    }
+                  }} />
+                </div>
+                {editForm.images.length > 0 && (
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+                    {editForm.images.map((img, i) => (
+                      <div key={i} style={{ position: 'relative', width: '60px', height: '60px', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+                        <img src={img.startsWith('http') ? img : `${api.defaults.baseURL}${img}`} alt="Uploaded" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <button type="button" onClick={() => setEditForm(prev => ({ ...prev, images: prev.images.filter((_, idx) => idx !== i) }))} style={{ position: 'absolute', top: 2, right: 2, background: 'rgba(0,0,0,0.5)', color: 'white', border: 'none', borderRadius: '50%', cursor: 'pointer', padding: 2 }}>
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div className="input-group">
                   <label>Base Price ($)</label>
@@ -277,7 +345,7 @@ const ProductDetails = () => {
                 </div>
                 <div className="input-group">
                   <label>Stock Amount (Restock)</label>
-                  <input type="number" required className="input-field" value={editForm.stock_amount} onChange={e => setEditForm(prev => ({...prev, stock_amount: parseInt(e.target.value)}))} />
+                  <input type="number" min="0" required className="input-field" value={editForm.stock_amount} onChange={e => setEditForm(prev => ({...prev, stock_amount: parseInt(e.target.value)}))} />
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
@@ -306,7 +374,7 @@ const ProductDetails = () => {
         <div className="product-gallery">
           <div className="product-main-image">
             {activeImageSrc ? (
-              <img src={activeImageSrc} alt={product.name} />
+              <img src={activeImageSrc.startsWith('http') || activeImageSrc.startsWith('data:') ? activeImageSrc : `${api.defaults.baseURL}${activeImageSrc}`} alt={product.name} />
             ) : (
               <div className="product-image-fallback">
                 {product.model_3d_url ? (
@@ -339,7 +407,7 @@ const ProductDetails = () => {
                   type="button"
                   aria-label={`View product image ${index + 1}`}
                 >
-                  <img src={image} alt={`${product.name} view ${index + 1}`} />
+                  <img src={image.startsWith('http') || image.startsWith('data:') ? image : `${api.defaults.baseURL}${image}`} alt={`${product.name} view ${index + 1}`} />
                 </button>
               ))}
             </div>
@@ -524,7 +592,7 @@ const ProductDetails = () => {
                 type="button"
               >
                 <div className="product-related-image">
-                  {item.images?.[0] ? <img src={item.images[0]} alt={item.name} /> : <Package size={34} />}
+                  {item.images?.[0] ? <img src={item.images[0].startsWith('http') || item.images[0].startsWith('data:') ? item.images[0] : `${api.defaults.baseURL}${item.images[0]}`} alt={item.name} /> : <Package size={34} />}
                 </div>
                 <div>
                   <h3>{item.name}</h3>

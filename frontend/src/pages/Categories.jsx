@@ -290,7 +290,7 @@ const Categories = () => {
                   position: 'relative'
                 }}>
                   {product.images && product.images.length > 0 ? (
-                    <img src={product.images[0]} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img src={product.images[0].startsWith('http') || product.images[0].startsWith('data:') ? product.images[0] : `${api.defaults.baseURL}${product.images[0]}`} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
                     <Package size={48} style={{ color: 'var(--primary-color)', opacity: 0.5 }} />
                   )}

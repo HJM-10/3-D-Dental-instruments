@@ -53,7 +53,40 @@ export default function ProductCustomizer3D() {
   const [globalScale, setGlobalScale] = useState(1.0);
   const fileInputRef = useRef(null);
 
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [filledSlots, setFilledSlots] = useState({});
+  const [slotUrls, setSlotUrls] = useState({});
+
   const API_BASE = import.meta.env.VITE_API_URL;
+
+  const handleAddToSlot = (params) => {
+    if (!selectedSlot) return;
+    setFilledSlots(prev => ({ ...prev, [selectedSlot]: params }));
+    if (modelUrl) {
+      setSlotUrls(prev => ({ ...prev, [selectedSlot]: modelUrl }));
+    }
+  };
+
+  const handleRequestQuote = async () => {
+    if (Object.keys(filledSlots).length === 0) {
+      alert("Please configure at least one slot first.");
+      return;
+    }
+    
+    try {
+      await api.post(`/orders/custom`, {
+        product_id: parseInt(id),
+        slots: filledSlots
+      });
+      alert("Custom quote requested successfully! Admin will review your order.");
+      setFilledSlots({});
+      setSlotUrls({});
+      setSelectedSlot(null);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to submit custom quote.");
+    }
+  };
 
   const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
@@ -66,9 +99,7 @@ export default function ProductCustomizer3D() {
       const formData = new FormData();
       formData.append('file', file);
       try {
-        await api.post(`${API_BASE}/blender/models/${id}/template`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
+        await api.post(`${API_BASE}/blender/models/${id}/template`, formData);
         const res = await api.get(`${API_BASE}/blender/models/${id}/schema`);
         setSchema(res.data);
       } catch (err) {
@@ -155,16 +186,16 @@ export default function ProductCustomizer3D() {
   }, [id, API_BASE]);
 
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'row',
-      flex: 1,
-      width: '100%',
-      height: '100%',
-      minHeight: 0,
-      gap: '1rem',
-      overflow: 'hidden',
-    }}>
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '1rem', overflow: 'hidden' }}>
+      <div style={{
+        display: 'flex',
+        flexDirection: 'row',
+        flex: 1,
+        width: '100%',
+        minHeight: 0,
+        gap: '1rem',
+      }}>
       <div style={{
         flex: 1,
         position: 'relative',
@@ -213,7 +244,17 @@ export default function ProductCustomizer3D() {
             )}
             <div style={{ position: 'absolute', inset: 0 }}>
               <ErrorBoundary>
-                <BlenderViewer modelUrl={modelUrl} globalScale={1.0} />
+                <BlenderViewer 
+                  modelUrl={modelUrl} 
+                  globalScale={globalScale} 
+                  filledSlots={filledSlots}
+                  slotUrls={slotUrls}
+                  selectedSlot={selectedSlot}
+                  onSlotClick={setSelectedSlot}
+                  generatableObjectName={schema?.generatableObjectName}
+                  slotDrillZOffset={schema?.slotDrillZOffset}
+                  slotPrefix={schema?.slotPrefix}
+                />
               </ErrorBoundary>
             </div>
             {isAdminRole && (
@@ -266,8 +307,86 @@ export default function ProductCustomizer3D() {
                 isLoading={isGenerating}
                 isAdmin={isAdminRole}
                 onSchemaUpdate={handleSchemaUpdate}
+                selectedSlot={selectedSlot}
+                onAddToSlot={handleAddToSlot}
               />
             )}
+          </div>
+        </div>
+        </div>
+      )}
+      </div>
+
+      {/* Slot Table Section */}
+      {schema && (
+        <div className="card" style={{ flexShrink: 0, padding: '1.5rem', overflowY: 'auto', maxHeight: '35%' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-primary)' }}>Slot Configuration</h2>
+              <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>Click a slot to configure it, then click "Add to Slot" in the panel.</p>
+            </div>
+            <button 
+              className="btn btn-primary"
+              onClick={handleRequestQuote}
+              disabled={Object.keys(filledSlots).length === 0}
+            >
+              Request Custom Quote
+            </button>
+          </div>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
+            {Array.from({ length: schema.slotCount || 0 }).map((_, i) => {
+              const numPart = String(i + 1).padStart(3, '0');
+              const slotName = `${schema.slotPrefix || 'Slot.'}${numPart}`;
+              const isFilled = !!filledSlots[slotName];
+              const isSelected = selectedSlot === slotName;
+              
+              return (
+                <div 
+                  key={slotName}
+                  onClick={() => setSelectedSlot(slotName)}
+                  style={{
+                    padding: '1rem',
+                    borderRadius: '0.5rem',
+                    border: `2px solid ${isSelected ? 'var(--brand-primary)' : 'var(--glass-border-subtle)'}`,
+                    background: isFilled ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-surface)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                    position: 'relative'
+                  }}
+                >
+                  <div style={{ fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>{slotName}</div>
+                  {isFilled ? (
+                    <>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                        {Object.entries(filledSlots[slotName]).map(([k, v]) => (
+                          <div key={k}>{k}: {typeof v === 'number' ? v.toFixed(2) : v}</div>
+                        ))}
+                      </div>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setFilledSlots(prev => {
+                            const next = { ...prev };
+                            delete next[slotName];
+                            return next;
+                          });
+                          if (selectedSlot === slotName) setSelectedSlot(null);
+                        }}
+                        style={{
+                          position: 'absolute', top: '0.5rem', right: '0.5rem',
+                          background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '1.2rem', padding: 0
+                        }}
+                      >
+                        &times;
+                      </button>
+                    </>
+                  ) : (
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Empty (Click to select)</div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

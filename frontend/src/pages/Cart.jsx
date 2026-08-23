@@ -4,7 +4,7 @@ import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, ShoppingCart, CreditCard, CheckCircle, Copy, Mail } from 'lucide-react';
+import { Trash2, ShoppingCart, CreditCard, CheckCircle, Copy, Mail, FileText, Target } from 'lucide-react';
 
 const Cart = () => {
   const { cart, fetchCart, removeFromCart } = useContext(CartContext);
@@ -58,6 +58,7 @@ const Cart = () => {
                   <th style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Customer Email</th>
                   <th style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Product ID & Name</th>
                   <th style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Qty</th>
+                  <th style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Marketing Insight</th>
                   <th style={{ padding: '1rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Contact</th>
                 </tr>
               </thead>
@@ -77,6 +78,13 @@ const Cart = () => {
                         </div>
                       </td>
                       <td style={{ padding: '1.5rem', fontWeight: 600 }}>{item.quantity}</td>
+                      <td style={{ padding: '1.5rem' }}>
+                        {index === 0 && (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'var(--glow-warning)', border: '1px solid var(--brand-warning)', color: 'var(--brand-warning)', padding: '0.2rem 0.6rem', borderRadius: '1rem', fontSize: '0.75rem', fontWeight: 600 }}>
+                            <Target size={14} /> Hot Lead: Cart Abandoned
+                          </div>
+                        )}
+                      </td>
                       <td style={{ padding: '1.5rem' }}>
                         {index === 0 && (
                           <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -224,11 +232,19 @@ const Cart = () => {
 
           <button 
             className="btn btn-primary" 
-            style={{ width: '100%', padding: '1rem', fontSize: '1.1rem' }}
+            style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', marginBottom: '1rem' }}
             onClick={handleCheckout}
             disabled={checkingOut}
           >
             {checkingOut ? 'Processing...' : <><CreditCard size={20} /> Secure Checkout</>}
+          </button>
+          
+          <button 
+            className="btn btn-secondary" 
+            style={{ width: '100%', padding: '1rem', fontSize: '1.1rem' }}
+            onClick={() => window.print()}
+          >
+            <FileText size={20} /> Export Quote to PDF
           </button>
         </div>
       </div>

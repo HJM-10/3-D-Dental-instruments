@@ -5,7 +5,6 @@ import { useToast } from '../context/ToastContext';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 import BottomNav from './BottomNav';
-import Footer from './Footer';
 
 /** Full-page skeleton shown while auth is loading */
 const AuthSkeleton = () => (
@@ -92,8 +91,6 @@ const ProtectedRoute = ({ adminOnly = false, superAdminOnly = false }) => {
         <div className="animate-fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <Outlet />
         </div>
-
-        <Footer />
       </div>
 
       <BottomNav />
