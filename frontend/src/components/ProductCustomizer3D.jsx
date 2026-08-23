@@ -1,18 +1,43 @@
 import React, { useState, useRef, useEffect, useContext } from 'react';
 import { Upload, Sliders, Settings } from 'lucide-react';
-import axios from 'axios';
+import api from '../services/api';
 import BlenderControls from './blender/BlenderControls';
 import BlenderViewer from './blender/BlenderViewer';
 import { AuthContext } from '../context/AuthContext';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
+          justifyContent: 'center', height: '100%', width: '100%',
+          background: 'rgba(127,29,29,0.2)', color: '#f87171', padding: '1rem', overflow: 'auto'
+        }}>
+          <h2 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '0.5rem' }}>3D Render Error</h2>
+          <p style={{ fontSize: '0.875rem' }}>{this.state.error?.message}</p>
+          <pre style={{ fontSize: '0.75rem', marginTop: '0.5rem', opacity: 0.7, whiteSpace: 'pre-wrap' }}>
+            {this.state.error?.stack}
+          </pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function ProductCustomizer3D() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // Belt-and-suspenders: redirect if navigated here without a product ID.
-  // The router-level redirect in App.jsx should catch this first, but
-  // this guards against any direct programmatic navigation mistakes.
   if (!id) {
     return <Navigate to="/categories" replace />;
   }
@@ -33,22 +58,18 @@ export default function ProductCustomizer3D() {
   const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-
     if (file.name.endsWith('.blend')) {
       setIsUploading(true);
       setError('');
       setSchema(null);
       setModelUrl(null);
-
       const formData = new FormData();
       formData.append('file', file);
-
       try {
-        await axios.post(`${API_BASE}/blender/models/${id}/template`, formData, {
+        await api.post(`${API_BASE}/blender/models/${id}/template`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
-        
-        const res = await axios.get(`${API_BASE}/blender/models/${id}/schema`);
+        const res = await api.get(`${API_BASE}/blender/models/${id}/schema`);
         setSchema(res.data);
       } catch (err) {
         setError(err.response?.data?.detail || 'Failed to upload and parse .blend template.');
@@ -56,7 +77,6 @@ export default function ProductCustomizer3D() {
         setIsUploading(false);
       }
     } else {
-      // Fallback for direct GLB uploads
       const url = URL.createObjectURL(file);
       setModelUrl(url);
       setSchema(null);
@@ -65,15 +85,14 @@ export default function ProductCustomizer3D() {
 
   const pollJobStatus = async (jobId) => {
     try {
-      const res = await axios.get(`${API_BASE}/blender/jobs/${jobId}`);
+      const res = await api.get(`${API_BASE}/blender/jobs/${jobId}`);
       if (res.data.status === 'completed') {
         setModelUrl(`${API_BASE}${res.data.modelUrl}`);
         setIsGenerating(false);
       } else if (res.data.status === 'failed') {
         const errMsg = res.data.error || '';
         const lines = errMsg.split('\\n').filter(line => line.includes('Error:'));
-        const userError = lines.length > 0 ? lines[0] : 'Model generation failed.';
-        setError(userError);
+        setError(lines.length > 0 ? lines[0] : 'Model generation failed.');
         setIsGenerating(false);
       } else {
         setTimeout(() => pollJobStatus(jobId), 1500);
@@ -88,9 +107,7 @@ export default function ProductCustomizer3D() {
     setIsGenerating(true);
     setError('');
     try {
-      const res = await axios.post(`${API_BASE}/blender/models/${id}/generate`, {
-        parameters,
-      });
+      const res = await api.post(`${API_BASE}/blender/models/${id}/generate`, { parameters });
       if (res.data.status === 'completed') {
         setModelUrl(`${API_BASE}${res.data.modelUrl}`);
         setIsGenerating(false);
@@ -106,117 +123,147 @@ export default function ProductCustomizer3D() {
   const handleSchemaUpdate = async (updaterOrNewSchema) => {
     setSchema(prev => {
       const newSchema = typeof updaterOrNewSchema === 'function' ? updaterOrNewSchema(prev) : updaterOrNewSchema;
-      
-      if (newSchema.globalScale) {
-        setGlobalScale(newSchema.globalScale);
-      }
-      
-      // Kick off network request asynchronously
-      axios.put(`${API_BASE}/blender/models/${id}/schema`, newSchema).catch(err => {
+      if (newSchema.globalScale) setGlobalScale(newSchema.globalScale);
+      api.put(`${API_BASE}/blender/models/${id}/schema`, newSchema).catch(err => {
         console.error('Failed to update schema', err);
       });
-      
       return newSchema;
     });
   };
 
   useEffect(() => {
-    const fetchSchema = async () => {
+    const fetchData = async () => {
       try {
-        const res = await axios.get(`${API_BASE}/blender/models/${id}/schema`);
+        const prodRes = await api.get(`${API_BASE}/products/${id}`);
+        if (prodRes.data.model_3d_url) {
+          const url = prodRes.data.model_3d_url.startsWith('http')
+            ? prodRes.data.model_3d_url
+            : `${API_BASE}${prodRes.data.model_3d_url}`;
+          setModelUrl(url);
+        }
+      } catch (err) {
+        console.error('Could not fetch product:', err);
+      }
+      try {
+        const res = await api.get(`${API_BASE}/blender/models/${id}/schema`);
         setSchema(res.data);
-        if (res.data.globalScale) setGlobalScale(res.data.globalScale);
       } catch (err) {
         setSchema(null);
       }
     };
-    fetchSchema();
-  }, [id]);
+    fetchData();
+  }, [id, API_BASE]);
 
   return (
-    <div className="relative flex-1 w-full overflow-hidden rounded-xl shadow-2xl" style={{ minHeight: '600px' }}>
-      
-      {/* 3D Viewport Area */}
-      <div className="absolute inset-0 z-0 flex flex-col" style={{ background: 'var(--bg-deep)' }}>
+    <div style={{
+      display: 'flex',
+      flexDirection: 'row',
+      flex: 1,
+      width: '100%',
+      height: '100%',
+      minHeight: 0,
+      gap: '1rem',
+      overflow: 'hidden',
+    }}>
+      <div style={{
+        flex: 1,
+        position: 'relative',
+        background: 'var(--bg-deep)',
+        borderRadius: '0.75rem',
+        overflow: 'hidden',
+        minHeight: 0,
+      }}>
         {(!schema && !modelUrl) ? (
-          <div className="text-center p-8 m-auto">
-            <Upload className="w-16 h-16 mx-auto mb-4 text-slate-500 opacity-50" />
-            <h2 className="text-xl font-medium mb-2 text-slate-300">Upload 3D Template</h2>
-            <p className="text-slate-500 mb-6 max-w-md text-sm">
+          <div style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
+            justifyContent: 'center', height: '100%', textAlign: 'center', padding: '2rem',
+          }}>
+            <Upload style={{ width: '4rem', height: '4rem', marginBottom: '1rem', color: '#64748b', opacity: 0.5 }} />
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 500, marginBottom: '0.5rem', color: '#cbd5e1' }}>
+              Upload 3D Template
+            </h2>
+            <p style={{ color: '#64748b', marginBottom: '1.5rem', maxWidth: '28rem', fontSize: '0.875rem' }}>
               Upload a .blend file with Geometry Nodes to extract schema, or upload a .glb to view directly.
             </p>
-            {error && <div className="mb-4 text-red-400 bg-red-900/20 p-3 rounded">{error}</div>}
-            <button 
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20 disabled:opacity-50"
-            >
-              {isUploading ? 'Extracting Schema...' : 'Select File (.blend, .glb)'}
-            </button>
-            <input 
-              type="file" 
-              accept=".blend,.glb,.gltf" 
-              ref={fileInputRef} 
-              className="hidden" 
-              onChange={handleFileUpload} 
-            />
-          </div>
-        ) : (
-          <div className="w-full h-full relative flex items-center justify-center">
-            {isGenerating && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-900/60 backdrop-blur-sm">
-                <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                <p className="mt-4 font-semibold text-white">Generating via Blender...</p>
+            {error && (
+              <div style={{ marginBottom: '1rem', color: '#f87171', background: 'rgba(127,29,29,0.2)', padding: '0.75rem', borderRadius: '0.375rem' }}>
+                {error}
               </div>
             )}
-            
-            <div className="w-full h-full" style={{ borderRadius: 0 }}>
-              <BlenderViewer modelUrl={modelUrl} globalScale={globalScale} />
+            <button onClick={() => fileInputRef.current?.click()} disabled={isUploading} className="btn btn-primary">
+              {isUploading ? 'Extracting Schema...' : 'Select File (.blend, .glb)'}
+            </button>
+            <input type="file" accept=".blend,.glb,.gltf" ref={fileInputRef} style={{ display: 'none' }} onChange={handleFileUpload} />
+          </div>
+        ) : (
+          <>
+            {isGenerating && (
+              <div style={{
+                position: 'absolute', inset: 0, zIndex: 10,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                background: 'rgba(15,23,42,0.7)', backdropFilter: 'blur(4px)',
+              }}>
+                <div style={{
+                  width: '3rem', height: '3rem',
+                  border: '4px solid var(--brand-primary)', borderTopColor: 'transparent',
+                  borderRadius: '50%', animation: 'spin 0.8s linear infinite',
+                }} />
+                <p style={{ marginTop: '1rem', fontWeight: 600, color: '#fff' }}>Generating via Blender...</p>
+              </div>
+            )}
+            <div style={{ position: 'absolute', inset: 0 }}>
+              <ErrorBoundary>
+                <BlenderViewer modelUrl={modelUrl} globalScale={1.0} />
+              </ErrorBoundary>
             </div>
-            
             {isAdminRole && (
-              <button 
+              <button
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute top-4 left-4 z-20 px-4 py-2 bg-slate-800/80 hover:bg-slate-700 backdrop-blur text-xs rounded border border-slate-600 transition-colors flex items-center gap-2"
+                style={{
+                  position: 'absolute', top: '1rem', left: '1rem', zIndex: 20,
+                  padding: '0.5rem 1rem', background: 'rgba(15,23,42,0.8)',
+                  backdropFilter: 'blur(4px)', fontSize: '0.75rem', borderRadius: '0.375rem',
+                  border: '1px solid #475569', color: '#e2e8f0', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: '0.5rem',
+                }}
               >
                 <Upload size={14} /> Replace File
               </button>
             )}
-            <input 
-              type="file" 
-              accept=".blend,.glb,.gltf" 
-              ref={fileInputRef} 
-              className="hidden" 
-              onChange={handleFileUpload} 
-            />
-          </div>
+            <input type="file" accept=".blend,.glb,.gltf" ref={fileInputRef} style={{ display: 'none' }} onChange={handleFileUpload} />
+          </>
         )}
       </div>
 
-      {/* Control Panel / Overlay */}
       {(schema || isAdminRole) && (
-        <div className="absolute top-4 right-4 z-20 w-80 lg:w-96 card flex flex-col max-h-[calc(100%-32px)] overflow-hidden p-0">
-          <div className="p-4 border-b border-gray-200/20 sticky top-0 backdrop-blur z-10 flex items-center gap-3">
-             <div className="p-2 bg-blue-500/10 rounded-lg border border-blue-500/20">
-               <Sliders className="w-5 h-5 text-blue-500" />
-             </div>
-             <div>
-               <h2 className="text-lg font-bold text-primary">Customization</h2>
-               <p className="text-xs text-muted">Configure geometry parameters</p>
-             </div>
+        <div className="card" style={{
+          width: '320px', flexShrink: 0, display: 'flex',
+          flexDirection: 'column', maxHeight: '100%', overflow: 'hidden', padding: 0,
+        }}>
+          <div style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border-subtle)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div style={{ padding: '0.5rem', background: 'rgba(59,130,246,0.1)', borderRadius: '0.5rem', border: '1px solid rgba(59,130,246,0.2)' }}>
+              <Sliders style={{ width: '1.25rem', height: '1.25rem', color: '#3b82f6' }} />
+            </div>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>Customization</h2>
+              <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Configure geometry parameters</p>
+            </div>
           </div>
-
-          <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-slate-400 scrollbar-track-transparent">
+          <div style={{ flex: 1, overflowY: 'auto', padding: '1rem' }}>
             {!schema ? (
-              <div className="text-muted bg-slate-100/50 p-4 rounded border border-slate-200/50 text-sm flex items-start gap-3">
-                 <Settings className="w-5 h-5 shrink-0 text-slate-400" />
-                 <p>No customizable parameters (Geometry Nodes) were detected. Please upload a valid .blend template.</p>
+              <div style={{
+                color: 'var(--text-muted)', background: 'var(--bg-surface)', padding: '1rem',
+                borderRadius: '0.5rem', border: '1px dashed var(--glass-border-subtle)',
+                fontSize: '0.875rem', display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
+              }}>
+                <Settings style={{ width: '1.25rem', height: '1.25rem', flexShrink: 0, color: '#94a3b8' }} />
+                <p style={{ margin: 0 }}>No customizable parameters detected. Upload a valid .blend template.</p>
               </div>
             ) : (
-              <BlenderControls 
-                schema={schema} 
-                onGenerate={handleGenerate} 
-                isLoading={isGenerating} 
+              <BlenderControls
+                schema={schema}
+                onGenerate={handleGenerate}
+                isLoading={isGenerating}
                 isAdmin={isAdminRole}
                 onSchemaUpdate={handleSchemaUpdate}
               />

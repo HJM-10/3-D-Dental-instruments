@@ -89,7 +89,7 @@ const ProtectedRoute = ({ adminOnly = false, superAdminOnly = false }) => {
       <div className="main-content">
         <Navbar toggleSidebar={() => setIsSidebarOpen((o) => !o)} />
 
-        <div className="animate-fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <div className="animate-fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <Outlet />
         </div>
 

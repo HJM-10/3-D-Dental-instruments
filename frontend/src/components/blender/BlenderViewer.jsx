@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Environment, OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls, useGLTF, Bounds } from '@react-three/drei';
 import * as THREE from 'three';
 
 // Helper to find a slot node in the scene graph.
@@ -246,10 +246,9 @@ function SceneContent({
 
   return (
     <>
-      {/* Main static scene wrapper */}
+      {/* Main static scene wrapper — no globalScale here; Blender already exports correct units. Bounds handles framing. */}
       <primitive
         object={scene}
-        scale={[globalScale, globalScale, globalScale]}
         onClick={(e) => {
           e.stopPropagation();
           const prefix = slotPrefix || 'Slot.';
@@ -368,29 +367,34 @@ export default function BlenderViewer({
     >
       {!modelUrl && <EmptySlate />}
 
-      <Canvas camera={{ position: [1.2, 1.5, 1.2], fov: 45, near: 0.01, far: 100 }}>
-        <ambientLight intensity={1.2} />
-        <directionalLight position={[4, 6, 4]} intensity={2} />
+      <Canvas camera={{ position: [0, 0, 5], fov: 50, near: 0.001, far: 100000 }}>
+        {/* Full self-contained lighting — no HDR fetch needed */}
+        <ambientLight intensity={0.6} />
+        <hemisphereLight skyColor="#ddeeff" groundColor="#443322" intensity={1.2} />
+        <directionalLight position={[8, 10, 6]} intensity={2.5} castShadow />
+        <directionalLight position={[-6, -4, -5]} intensity={0.8} />
+        <pointLight position={[0, 6, 0]} intensity={1.0} color="#ffffff" />
 
         <Suspense fallback={null}>
-          {modelUrl && (
-            <SceneContent
-              key={modelUrl}
-              url={modelUrl}
-              globalScale={globalScale}
-              filledSlots={filledSlots}
-              slotUrls={slotUrls}
-              generatableObjectName={generatableObjectName}
-              slotDrillZOffset={slotDrillZOffset}
-              selectedSlot={selectedSlot}
-              onSlotClick={onSlotClick}
-              slotPrefix={slotPrefix}
-            />
-          )}
-          <Environment preset="studio" />
+          <Bounds fit clip observe margin={1.3}>
+            {modelUrl && (
+              <SceneContent
+                key={modelUrl}
+                url={modelUrl}
+                globalScale={1.0}
+                filledSlots={filledSlots}
+                slotUrls={slotUrls}
+                generatableObjectName={generatableObjectName}
+                slotDrillZOffset={slotDrillZOffset}
+                selectedSlot={selectedSlot}
+                onSlotClick={onSlotClick}
+                slotPrefix={slotPrefix}
+              />
+            )}
+          </Bounds>
         </Suspense>
 
-        <OrbitControls makeDefault />
+        <OrbitControls makeDefault enableDamping dampingFactor={0.05} />
       </Canvas>
     </div>
   );

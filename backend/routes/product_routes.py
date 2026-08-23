@@ -52,3 +52,17 @@ def create_product(product: schemas.ProductCreate, db: Session = Depends(get_db)
         db.refresh(new_product)
         
     return new_product
+
+@router.put("/{id}", response_model=schemas.ProductResponse)
+def update_product(id: int, product_update: schemas.ProductUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_admin)):
+    product = db.query(models.Product).filter(models.Product.id == id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    update_data = product_update.dict(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(product, key, value)
+    
+    db.commit()
+    db.refresh(product)
+    return product

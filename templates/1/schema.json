@@ -4,7 +4,7 @@
       "id": "Cube::GeometryNodes::Socket_6",
       "name": "Total Height",
       "type": "float",
-      "default": 15,
+      "default": 13,
       "object": "Cube",
       "modifier": "GeometryNodes",
       "hidden": true,
@@ -833,5 +833,6 @@
     "TriLamp-Key"
   ],
   "generatableObjectName": "Drill",
-  "slotDrillZOffset": 0.008
+  "slotDrillZOffset": 0.008,
+  "globalScale": 75.58
 }

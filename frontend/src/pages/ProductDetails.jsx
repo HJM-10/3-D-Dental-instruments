@@ -18,7 +18,10 @@ import {
   Tag,
   Truck,
   XCircle,
+  Box,
+  Save
 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
 import { CartContext } from '../context/CartContext';
 import api from '../services/api';
@@ -74,6 +77,10 @@ const ProductDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [selectedConfig, setSelectedConfig] = useState({});
   const [adding, setAdding] = useState(false);
+  
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState(null);
+  const toast = useToast();
 
   useEffect(() => {
     let mounted = true;
@@ -105,6 +112,12 @@ const ProductDetails = () => {
 
         trackedProduct = productRes.data;
         setProduct(productRes.data);
+        setEditForm({
+          name: productRes.data.name,
+          description: productRes.data.description || '',
+          base_price: productRes.data.base_price,
+          stock_amount: productRes.data.stock_amount,
+        });
 
         const allProductsRes = await api.get('/products/');
         if (!mounted) return;
@@ -154,8 +167,8 @@ const ProductDetails = () => {
       if (product.model_3d_url || product.configurable) {
         trackProductEngagement(product.id, '3d_view', new Date(), 1);
       }
+      navigate(`/customize/${product.id}`);
     }
-    navigate('/customize');
   };
 
   const handleAddToCart = async () => {
@@ -193,6 +206,21 @@ const ProductDetails = () => {
     navigate(location.pathname, { replace: true, state: null });
   }, [addToCart, location.pathname, location.state, navigate, product, user]);
 
+  const handleUpdateProduct = async (e) => {
+    e.preventDefault();
+    try {
+      setAdding(true);
+      const res = await api.put(`/products/${id}`, editForm);
+      setProduct(res.data);
+      setEditModalOpen(false);
+      toast.success('Success', 'Product updated successfully');
+    } catch (err) {
+      toast.error('Error', err.response?.data?.detail || 'Failed to update product');
+    } finally {
+      setAdding(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="product-page product-page-loading">
@@ -222,9 +250,57 @@ const ProductDetails = () => {
 
   return (
     <div className="product-page animate-fade-in">
-      <button className="product-back-button" onClick={() => navigate(-1)}>
-        <ArrowLeft size={18} /> Back to catalog
-      </button>
+      {editModalOpen && isAdminRole && (
+        <div className="modal-overlay" onClick={() => setEditModalOpen(false)}>
+          <div className="modal-panel card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Edit3 size={18} className="text-brand-primary" /> Edit Product
+              </h3>
+              <button className="btn-icon" onClick={() => setEditModalOpen(false)} style={{ border: 'none', background: 'transparent', boxShadow: 'none' }}>
+                <XCircle size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleUpdateProduct} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="input-group">
+                <label>Product Name</label>
+                <input required className="input-field" value={editForm.name} onChange={e => setEditForm(prev => ({...prev, name: e.target.value}))} />
+              </div>
+              <div className="input-group">
+                <label>Description / Overview</label>
+                <textarea className="input-field" rows={4} value={editForm.description} onChange={e => setEditForm(prev => ({...prev, description: e.target.value}))} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="input-group">
+                  <label>Base Price ($)</label>
+                  <input type="number" step="0.01" required className="input-field" value={editForm.base_price} onChange={e => setEditForm(prev => ({...prev, base_price: parseFloat(e.target.value)}))} />
+                </div>
+                <div className="input-group">
+                  <label>Stock Amount (Restock)</label>
+                  <input type="number" required className="input-field" value={editForm.stock_amount} onChange={e => setEditForm(prev => ({...prev, stock_amount: parseInt(e.target.value)}))} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setEditModalOpen(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary" disabled={adding}>
+                  {adding ? 'Saving...' : <><Save size={16}/> Save Changes</>}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+        <button className="product-back-button" onClick={() => navigate(-1)} style={{ marginBottom: 0 }}>
+          <ArrowLeft size={18} /> Back to catalog
+        </button>
+        {isAdminRole && (
+          <button className="btn btn-secondary" onClick={() => setEditModalOpen(true)}>
+            <Edit3 size={16} /> Edit Product
+          </button>
+        )}
+      </div>
 
       <section className="product-hero">
         <div className="product-gallery">
@@ -233,8 +309,18 @@ const ProductDetails = () => {
               <img src={activeImageSrc} alt={product.name} />
             ) : (
               <div className="product-image-fallback">
-                <Package size={72} />
-                <span>Product image pending</span>
+                {product.model_3d_url ? (
+                  <>
+                    <Box size={72} style={{ color: 'var(--brand-primary)', marginBottom: '0.5rem' }} />
+                    <span style={{ fontSize: '1.2rem', fontWeight: 600 }}>3D Model Available</span>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Click 'Open 3D Customization' to interact</span>
+                  </>
+                ) : (
+                  <>
+                    <Package size={72} />
+                    <span>Product image pending</span>
+                  </>
+                )}
               </div>
             )}
             <div className={`product-stock-ribbon ${isInStock ? 'in-stock' : 'out-stock'}`}>
@@ -364,7 +450,7 @@ const ProductDetails = () => {
             {product.model_3d_url && (
               <a
                 className="btn btn-secondary product-secondary-action"
-                href={product.model_3d_url}
+                href={product.model_3d_url?.startsWith(`http`) ? product.model_3d_url : `${api.defaults.baseURL}${product.model_3d_url}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackProductEngagement(product.id, '3d_view', new Date(), 1)}

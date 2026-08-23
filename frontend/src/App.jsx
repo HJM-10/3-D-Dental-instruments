@@ -50,15 +50,15 @@ function App() {
                 <Route path="/cart"         element={<Cart />} />
                 <Route path="/orders"       element={<Orders />} />
                 <Route path="/settings"     element={<Settings />} />
+                {/* /customize always requires a product ID — bare path redirects to catalog */}
+                <Route path="/customize" element={<Navigate to="/categories" replace />} />
+                <Route path="/customize/:id" element={<ProductCustomizer3D />} />
                 <Route path="*"             element={<NotFound />} />
               </Route>
 
               {/* Admin-only */}
               <Route element={<ProtectedRoute adminOnly={true} />}>
                 <Route path="/analytics" element={<Analytics />} />
-                {/* /customize always requires a product ID — bare path redirects to catalog */}
-                <Route path="/customize" element={<Navigate to="/categories" replace />} />
-                <Route path="/customize/:id" element={<ProductCustomizer3D />} />
               </Route>
 
               {/* Super admin-only */}

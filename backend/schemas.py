@@ -59,6 +59,17 @@ class ProductCreate(BaseModel):
     images: Optional[List[str]] = []
     model_3d_url: Optional[str] = None
 
+class ProductUpdate(BaseModel):
+    name: Optional[str] = None
+    sku: Optional[str] = None
+    description: Optional[str] = None
+    base_price: Optional[float] = None
+    stock_amount: Optional[int] = None
+    category_id: Optional[int] = None
+    configurable: Optional[bool] = None
+    images: Optional[List[str]] = None
+    model_3d_url: Optional[str] = None
+
 class ProductResponse(BaseModel):
     id: int
     sku: Optional[str]
