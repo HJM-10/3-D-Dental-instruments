@@ -186,7 +186,6 @@ export default function ProductCustomizer3D() {
   }, [id, API_BASE]);
 
   return (
-  return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '1rem', overflow: 'hidden' }}>
       <div style={{
         display: 'flex',
@@ -312,7 +311,6 @@ export default function ProductCustomizer3D() {
               />
             )}
           </div>
-        </div>
         </div>
       )}
       </div>
