@@ -27,14 +27,8 @@ const Orders = () => {
     }
   };
 
-  const handleStatusChange = async (orderId, newStatus) => {
-    try {
-      await api.put(`/orders/${orderId}/status`, { status: newStatus });
-      toast.success('Status Updated', `Order #${orderId} status changed to "${newStatus}".`);
-      fetchOrders();
-    } catch {
-      toast.error('Update Failed', 'Could not update the order status. Please try again.');
-    }
+  const handleViewOrder = (orderId) => {
+    window.location.href = `/orders/${orderId}`;
   };
 
   if (loading) {
@@ -65,8 +59,13 @@ const Orders = () => {
 
   const getStatusColor = (status) => {
     switch(status.toLowerCase()) {
+      case 'pending_approval':
       case 'pending': return '#f59e0b'; // Amber
-      case 'under manufacturing': return '#3b82f6'; // Blue
+      case 'approved': return '#10b981'; // Emerald
+      case 'requoted': return '#3b82f6'; // Blue
+      case 'denied': return '#ef4444'; // Red
+      case 'under_manufacturing':
+      case 'manufacturing': return '#6366f1'; // Indigo
       case 'shipped': return '#8b5cf6'; // Purple
       case 'delivered': return '#10b981'; // Emerald
       default: return 'var(--text-muted)';
@@ -89,7 +88,7 @@ const Orders = () => {
               <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Items</th>
               <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Total</th>
               <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Status</th>
-              {isAdminRole && <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Action</th>}
+              <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -121,21 +120,15 @@ const Orders = () => {
                     {getStatusIcon(order.status)} {order.status}
                   </span>
                 </td>
-                {isAdminRole && (
-                  <td style={{ padding: '1.5rem', textAlign: 'right' }}>
-                    <select 
-                      className="input-field"
-                      style={{ padding: '0.5rem', fontSize: '0.875rem', width: '130px', display: 'inline-block' }}
-                      value={order.status}
-                      onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                    >
-                      <option value="pending">Pending</option>
-                      <option value="under manufacturing">Under Manufacturing</option>
-                      <option value="shipped">Shipped</option>
-                      <option value="delivered">Delivered</option>
-                    </select>
-                  </td>
-                )}
+                <td style={{ padding: '1.5rem', textAlign: 'right' }}>
+                  <button 
+                    className="btn btn-secondary" 
+                    style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
+                    onClick={() => handleViewOrder(order.id)}
+                  >
+                    {isAdminRole ? 'Manage' : 'Track'}
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>

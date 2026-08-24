@@ -120,7 +120,12 @@ class CartResponse(BaseModel):
 
 # Order Schemas
 class OrderCreate(BaseModel):
-    pass
+    contact_method: str
+    contact_value: str
+
+class OrderReview(BaseModel):
+    action: str # "approve", "deny", "requote"
+    new_price: Optional[float] = None
 
 class CustomOrderCreate(BaseModel):
     product_id: int
@@ -141,6 +146,8 @@ class OrderResponse(BaseModel):
     total_price: float
     status: str
     shipping_id: Optional[str]
+    contact_method: Optional[str] = None
+    contact_value: Optional[str] = None
     created_at: datetime
     items: List[OrderItemResponse] = []
     class Config:

@@ -88,8 +88,10 @@ class Order(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"))
     total_price = Column(Float, nullable=False)
-    status = Column(String, default="pending") # pending, confirmed, shipped, delivered
+    status = Column(String, default="pending_approval")
     shipping_id = Column(String, nullable=True)
+    contact_method = Column(String, nullable=True)
+    contact_value = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     
     user = relationship("User", back_populates="orders")

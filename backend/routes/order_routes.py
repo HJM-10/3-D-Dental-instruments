@@ -17,7 +17,7 @@ class OrderStatusUpdate(BaseModel):
     status: str
 
 @router.post("/create", response_model=schemas.OrderResponse)
-def create_order(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_order(order_req: schemas.OrderCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     cart = db.query(models.Cart).filter(models.Cart.user_id == current_user.id).first()
     if not cart or not cart.items:
         raise HTTPException(status_code=400, detail="Cart is empty")
@@ -29,7 +29,9 @@ def create_order(db: Session = Depends(get_db), current_user: models.User = Depe
     new_order = models.Order(
         user_id=current_user.id,
         total_price=total_price,
-        status="pending"
+        status="pending_approval",
+        contact_method=order_req.contact_method,
+        contact_value=order_req.contact_value
     )
     db.add(new_order)
     db.commit()
@@ -66,7 +68,9 @@ def create_custom_order(
     new_order = models.Order(
         user_id=current_user.id,
         total_price=0.0,
-        status="pending_quote"
+        status="pending_quote",
+        contact_method="email", # default for custom quotes if not specified
+        contact_value=current_user.email
     )
     db.add(new_order)
     db.commit()
@@ -151,6 +155,42 @@ def update_order_status(id: int, status_update: OrderStatusUpdate, db: Session =
         raise HTTPException(status_code=404, detail="Order not found")
         
     order.status = status_update.status
+    db.commit()
+    db.refresh(order)
+    return order
+
+@router.put("/{id}/review", response_model=schemas.OrderResponse)
+def review_order(id: int, review: schemas.OrderReview, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_admin)):
+    order = db.query(models.Order).filter(models.Order.id == id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if review.action == "approve":
+        order.status = "approved"
+    elif review.action == "deny":
+        order.status = "denied"
+    elif review.action == "requote":
+        if review.new_price is None:
+            raise HTTPException(status_code=400, detail="New price required for requote")
+        order.total_price = review.new_price
+        order.status = "requoted"
+    else:
+        raise HTTPException(status_code=400, detail="Invalid action")
+        
+    db.commit()
+    db.refresh(order)
+    return order
+
+@router.put("/{id}/accept-requote", response_model=schemas.OrderResponse)
+def accept_requote(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    order = db.query(models.Order).filter(models.Order.id == id, models.Order.user_id == current_user.id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+        
+    if order.status != "requoted" and order.status != "pending_quote":
+        raise HTTPException(status_code=400, detail="Order is not in a state to be accepted")
+        
+    order.status = "approved"
     db.commit()
     db.refresh(order)
     return order

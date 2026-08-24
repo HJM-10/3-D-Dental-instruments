@@ -13,6 +13,8 @@ const Cart = () => {
   const navigate = useNavigate();
   const [checkingOut, setCheckingOut] = useState(false);
   const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
+  const [contactMethod, setContactMethod] = useState('email');
+  const [contactValue, setContactValue] = useState(user?.email || '');
   
   // Admin state
   const [adminCarts, setAdminCarts] = useState([]);
@@ -139,6 +141,10 @@ const Cart = () => {
   };
 
   const handleCheckout = async () => {
+    if (!contactValue.trim()) {
+      toast.error('Missing Contact', 'Please provide a contact number or email.');
+      return;
+    }
     const confirmed = await toast.confirm(
       'Place Order',
       'Confirm your order? You will be redirected to your orders page.',
@@ -148,7 +154,10 @@ const Cart = () => {
 
     setCheckingOut(true);
     try {
-      await api.post('/orders/create');
+      await api.post('/orders/create', {
+        contact_method: contactMethod,
+        contact_value: contactValue
+      });
       await fetchCart();
       toast.success('Order Placed', 'Your order has been submitted successfully!');
       setTimeout(() => navigate('/orders'), 1200);
@@ -230,8 +239,30 @@ const Cart = () => {
             <span style={{ color: 'var(--primary-color)' }}>${calculateTotal().toFixed(2)}</span>
           </div>
 
+          <div style={{ marginBottom: '1.5rem', background: 'var(--bg-base)', padding: '1rem', borderRadius: '0.5rem' }}>
+            <h4 style={{ fontSize: '0.9rem', marginBottom: '0.75rem', color: 'var(--text-muted)' }}>Contact Preference</h4>
+            <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.75rem' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+                <input type="radio" name="contactMethod" value="email" checked={contactMethod === 'email'} onChange={(e) => setContactMethod(e.target.value)} />
+                Email
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+                <input type="radio" name="contactMethod" value="whatsapp" checked={contactMethod === 'whatsapp'} onChange={(e) => setContactMethod(e.target.value)} />
+                WhatsApp
+              </label>
+            </div>
+            <input 
+              type={contactMethod === 'email' ? 'email' : 'tel'} 
+              className="input-field" 
+              style={{ width: '100%', fontSize: '0.85rem', padding: '0.6rem' }} 
+              placeholder={contactMethod === 'email' ? 'your@email.com' : '+1 234 567 8900'} 
+              value={contactValue}
+              onChange={(e) => setContactValue(e.target.value)}
+            />
+          </div>
+
           <button 
-            className="btn btn-primary" 
+            className="btn btn-primary"  
             style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', marginBottom: '1rem' }}
             onClick={handleCheckout}
             disabled={checkingOut}
