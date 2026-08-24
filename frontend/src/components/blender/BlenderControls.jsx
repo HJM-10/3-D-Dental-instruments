@@ -27,6 +27,8 @@ function SceneSetupPanel({ schema, onSchemaUpdate }) {
   const slotPrefix = schema?.slotPrefix || 'Slot.';
   const slotCount = schema?.slotCount ?? 30;
   const zOffset = schema?.slotDrillZOffset ?? 0;
+  const floatHeight = schema?.animationFloatHeight ?? 0.02;
+  const animDuration = schema?.animationDurationMs ?? 300;
 
   const update = (field, value) => {
     if (onSchemaUpdate) onSchemaUpdate(prev => ({ ...prev, [field]: value }));
@@ -133,6 +135,35 @@ function SceneSetupPanel({ schema, onSchemaUpdate }) {
       <p style={{ fontSize: '11px', color: '#888', marginTop: '6px' }}>
         Z offset nudges drills vertically inside each slot rubber.
       </p>
+
+      {/* Animation Settings */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '10px' }}>
+        <div>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '5px' }}>
+            Float Height Offset
+          </label>
+          <input
+            type="number"
+            step="any"
+            value={floatHeight}
+            onChange={e => update('animationFloatHeight', parseFloat(e.target.value) || 0)}
+            style={inputStyle}
+          />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '5px' }}>
+            Drop Duration (ms)
+          </label>
+          <input
+            type="number"
+            step="10"
+            min="0"
+            value={animDuration}
+            onChange={e => update('animationDurationMs', parseInt(e.target.value, 10) || 0)}
+            style={inputStyle}
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -146,6 +177,8 @@ export default function BlenderControls({
   onSchemaUpdate,
   onAddToSlot,
   selectedSlot,
+  lightingIntensity,
+  onLightingIntensityChange,
 }) {
   const [params, setParams] = useState({});
 
@@ -257,6 +290,26 @@ export default function BlenderControls({
           <p style={{ fontSize: '11px', color: '#aaa', marginTop: '5px' }}>This scaler adjusts the 3D viewer scale. Saved automatically.</p>
         </div>
       )}
+
+      {/* Environment Controls */}
+      <div className="neu-surface" style={{ marginBottom: '15px', padding: '15px' }}>
+        <label style={{ fontSize: '14px', fontWeight: 'bold', display: 'block', marginBottom: '8px', color: 'var(--text-primary)' }}>Lighting Intensity</label>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <input
+            type="range"
+            min={0.1}
+            max={5.0}
+            step={0.1}
+            value={lightingIntensity || 1.0}
+            onChange={(e) => {
+              if (onLightingIntensityChange) onLightingIntensityChange(parseFloat(e.target.value));
+            }}
+            style={{ flex: 1 }}
+          />
+          <span style={{ minWidth: '40px' }}>{(lightingIntensity || 1.0).toFixed(1)}x</span>
+        </div>
+        {isAdmin && <p style={{ fontSize: '11px', color: '#aaa', marginTop: '5px' }}>Default value will be saved when you click "Update Model & Save Defaults".</p>}
+      </div>
 
       {/* Geometry Input Groups */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -466,7 +519,7 @@ export default function BlenderControls({
                   ...input,
                   default: params[input.id] !== undefined ? params[input.id] : input.default
                 }));
-                return { ...prevSchema, inputs: newInputs };
+                return { ...prevSchema, inputs: newInputs, defaultLightingIntensity: lightingIntensity };
               });
             }
             onGenerate(params);

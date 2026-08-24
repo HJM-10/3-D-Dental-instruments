@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, useGLTF, Bounds } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -33,9 +33,12 @@ function PlacedDrill({
   slotDrillZOffset,
   generatableObjectName,
   onSlotClick,
+  animationFloatHeight = 0.02,
+  animationDurationMs = 300,
 }) {
   const { scene } = useGLTF(url);
   const [clone, setClone] = useState(null);
+  const [animData, setAnimData] = useState(null);
 
   useEffect(() => {
     if (!scene || !generatableObjectName || !slotNode) return;
@@ -61,8 +64,7 @@ function PlacedDrill({
       const localUp = new THREE.Vector3(0, 1, 0);
       localUp.applyQuaternion(worldQuat);
 
-      // Apply vertical Z height offset relative to slot orientation
-      const finalPos = worldPos.clone().add(localUp.multiplyScalar(slotDrillZOffset * globalScale));
+      const finalPos = worldPos.clone().add(localUp.clone().multiplyScalar((slotDrillZOffset + animationFloatHeight) * globalScale));
 
       c.position.copy(finalPos);
       c.quaternion.copy(worldQuat);
@@ -92,10 +94,37 @@ function PlacedDrill({
       });
 
       setClone(c);
+      setAnimData({
+        basePos: worldPos,
+        localUp: localUp,
+        startTime: Date.now()
+      });
     } else {
       console.warn(`[PlacedDrill] Could not find generatable object "${generatableObjectName}" in GLTF:`, url);
     }
-  }, [scene, generatableObjectName, slotNode, slotDrillZOffset, globalScale, url, slotName]);
+  }, [scene, generatableObjectName, slotNode, slotDrillZOffset, animationFloatHeight, globalScale, url, slotName]);
+
+  useFrame(() => {
+    if (!clone || !animData || animationDurationMs <= 0) return;
+    const elapsed = Date.now() - animData.startTime;
+    
+    // If animation is over, snap to final height (slotDrillZOffset)
+    if (elapsed > animationDurationMs) {
+      const finalPos = animData.basePos.clone().add(animData.localUp.clone().multiplyScalar(slotDrillZOffset * globalScale));
+      clone.position.copy(finalPos);
+      return;
+    }
+
+    const progress = Math.min(elapsed / animationDurationMs, 1.0);
+    // easeOutCubic
+    const easeOut = 1 - Math.pow(1 - progress, 3);
+    const startHeight = slotDrillZOffset + animationFloatHeight;
+    const targetHeight = slotDrillZOffset;
+    const currentHeight = startHeight + (targetHeight - startHeight) * easeOut;
+
+    const currentPos = animData.basePos.clone().add(animData.localUp.clone().multiplyScalar(currentHeight * globalScale));
+    clone.position.copy(currentPos);
+  });
 
   if (!clone) return null;
 
@@ -129,6 +158,8 @@ function SceneContent({
   selectedSlot = null,
   onSlotClick = null,
   slotPrefix = 'Slot.',
+  animationFloatHeight = 0.02,
+  animationDurationMs = 300,
 }) {
   const { scene } = useGLTF(url);
 
@@ -199,8 +230,8 @@ function SceneContent({
       const localUp = new THREE.Vector3(0, 1, 0);
       localUp.applyQuaternion(worldQuat);
 
-      // Offset vertically along the slot's local Y-up axis in world coordinates
-      finalPos = worldPos.clone().add(localUp.multiplyScalar(slotDrillZOffset * globalScale));
+      // Offset vertically along the slot's local Y-up axis in world coordinates + float height
+      finalPos = worldPos.clone().add(localUp.clone().multiplyScalar((slotDrillZOffset + animationFloatHeight) * globalScale));
       finalQuat = worldQuat;
     } else {
       console.warn(`Could not locate selected slot node: "${selectedSlot}"`);
@@ -242,7 +273,7 @@ function SceneContent({
     setPreviewDrill({
       object: clone,
     });
-  }, [scene, masterDrill, selectedSlot, slotDrillZOffset, globalScale]);
+  }, [scene, masterDrill, selectedSlot, slotDrillZOffset, animationFloatHeight, globalScale]);
 
   return (
     <>
@@ -273,8 +304,6 @@ function SceneContent({
 
           if (clickedSlot) {
             onSlotClick?.(clickedSlot);
-          } else {
-            onSlotClick?.(e.object.name);
           }
         }}
       />
@@ -297,6 +326,8 @@ function SceneContent({
                 slotDrillZOffset={slotDrillZOffset}
                 generatableObjectName={generatableObjectName}
                 onSlotClick={onSlotClick}
+                animationFloatHeight={animationFloatHeight}
+                animationDurationMs={animationDurationMs}
               />
             </Suspense>
           );
@@ -355,7 +386,12 @@ export default function BlenderViewer({
   selectedSlot = null,
   onSlotClick = null,
   slotPrefix = 'Slot.',
+  lightingIntensity = 1.0,
+  schema = null,
 }) {
+  const animationFloatHeight = schema?.animationFloatHeight ?? 0.02;
+  const animationDurationMs = schema?.animationDurationMs ?? 300;
+
   return (
     <div
       style={{
@@ -369,14 +405,14 @@ export default function BlenderViewer({
 
       <Canvas camera={{ position: [0, 0, 5], fov: 50, near: 0.001, far: 100000 }}>
         {/* Full self-contained lighting — no HDR fetch needed */}
-        <ambientLight intensity={0.6} />
-        <hemisphereLight skyColor="#ddeeff" groundColor="#443322" intensity={1.2} />
-        <directionalLight position={[8, 10, 6]} intensity={2.5} castShadow />
-        <directionalLight position={[-6, -4, -5]} intensity={0.8} />
-        <pointLight position={[0, 6, 0]} intensity={1.0} color="#ffffff" />
+        <ambientLight intensity={0.6 * lightingIntensity} />
+        <hemisphereLight skyColor="#ddeeff" groundColor="#443322" intensity={1.2 * lightingIntensity} />
+        <directionalLight position={[8, 10, 6]} intensity={2.5 * lightingIntensity} castShadow />
+        <directionalLight position={[-6, -4, -5]} intensity={0.8 * lightingIntensity} />
+        <pointLight position={[0, 6, 0]} intensity={1.0 * lightingIntensity} color="#ffffff" />
 
         <Suspense fallback={null}>
-          <Bounds fit clip observe margin={1.3}>
+          <Bounds fit clip margin={1.3}>
             {modelUrl && (
               <SceneContent
                 key={modelUrl}
@@ -389,6 +425,8 @@ export default function BlenderViewer({
                 selectedSlot={selectedSlot}
                 onSlotClick={onSlotClick}
                 slotPrefix={slotPrefix}
+                animationFloatHeight={animationFloatHeight}
+                animationDurationMs={animationDurationMs}
               />
             )}
           </Bounds>

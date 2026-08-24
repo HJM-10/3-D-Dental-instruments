@@ -4,6 +4,7 @@ import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 import { ArrowLeft, Check, X, Edit2, Clock, CheckCircle, Truck, FileText, Package } from 'lucide-react';
+import OrderConfigurationDisplay from '../components/OrderConfigurationDisplay';
 
 const OrderTracking = () => {
   const { id } = useParams();
@@ -170,6 +171,7 @@ const OrderTracking = () => {
                 <div 
                   key={stage.id} 
                   style={{ 
+                    position: 'relative',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 2, gap: '0.75rem',
                     cursor: canClickToUpdate ? 'pointer' : 'default',
                     opacity: isCompleted ? 1 : 0.4
@@ -222,6 +224,20 @@ const OrderTracking = () => {
               {order.status.replace('_', ' ')}
             </span>
           </div>
+
+          {order.items?.[0]?.configuration?.pdf_url && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Quote Document</span>
+              <a 
+                href={`${import.meta.env.VITE_API_URL}${order.items[0].configuration.pdf_url}`} 
+                target="_blank" 
+                rel="noreferrer"
+                style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-color)', textDecoration: 'none' }}
+              >
+                <FileText size={16} /> Download PDF
+              </a>
+            </div>
+          )}
 
           {isAdminRole && (
             <div style={{ background: 'var(--bg-base)', padding: '1rem', borderRadius: '0.5rem' }}>
@@ -297,7 +313,7 @@ const OrderTracking = () => {
                     <div style={{ fontWeight: 600 }}>{item.product.name}</div>
                     {item.configuration && (
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                        {JSON.stringify(item.configuration)}
+                         <OrderConfigurationDisplay configuration={item.configuration} productId={item.product_id} />
                       </div>
                     )}
                   </td>

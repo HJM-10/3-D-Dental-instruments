@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import { Trash2, ShoppingCart, CreditCard, CheckCircle, Copy, Mail, FileText, Target } from 'lucide-react';
+import OrderConfigurationDisplay from '../components/OrderConfigurationDisplay';
 
 const Cart = () => {
   const { cart, fetchCart, removeFromCart } = useContext(CartContext);
@@ -196,7 +197,9 @@ const Cart = () => {
                       <div style={{ fontWeight: 600 }}>{item.product.name}</div>
                       {item.configuration && (
                         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                          {JSON.stringify(item.configuration)}
+                          <div style={{ marginTop: '0.5rem' }}>
+                            <OrderConfigurationDisplay configuration={item.configuration} productId={item.product_id} />
+                          </div>
                         </div>
                       )}
                     </td>

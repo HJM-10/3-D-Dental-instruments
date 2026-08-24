@@ -26,11 +26,38 @@ def generate_model(config_path, output_path):
                 obj = bpy.data.objects[obj_name]
                 if mod_name in obj.modifiers:
                     modifier = obj.modifiers[mod_name]
-                    if socket_id in modifier:
+                    # Determine valid identifiers for geometry nodes modifier
+                    valid_identifiers = set()
+                    if modifier.type == 'NODES' and modifier.node_group:
+                        node_group = modifier.node_group
+                        if hasattr(node_group, 'interface'):
+                            valid_identifiers = {item.identifier for item in node_group.interface.items_tree if item.item_type == 'SOCKET' and item.in_out == 'INPUT'}
+                        else:
+                            valid_identifiers = {item.identifier for item in node_group.inputs}
+                    
+                    if socket_id in valid_identifiers:
                         print(f"Setting {obj_name}.{mod_name}['{socket_id}'] = {value}")
-                        modifier[socket_id] = value
+                        if hasattr(modifier, 'properties') and hasattr(modifier.properties, 'inputs'):
+                            try:
+                                prop = modifier.properties.inputs[socket_id]
+                                prop['value'] = value
+                            except Exception:
+                                try:
+                                    modifier[socket_id] = value
+                                except Exception:
+                                    print(f"Warning: Failed to set socket {socket_id} on {obj_name}'s {mod_name}")
+                        else:
+                            try:
+                                modifier[socket_id] = value
+                            except Exception:
+                                print(f"Warning: Failed to set socket {socket_id} on {obj_name}'s {mod_name}")
                     else:
-                        print(f"Warning: Socket ID {socket_id} not found on {obj_name}'s {mod_name}")
+                        # Fallback try-except for other properties/modifiers
+                        try:
+                            modifier[socket_id] = value
+                            print(f"Setting fallback {obj_name}.{mod_name}['{socket_id}'] = {value}")
+                        except Exception:
+                            print(f"Warning: Socket ID {socket_id} not found or supported on {obj_name}'s {mod_name}")
                 else:
                     print(f"Warning: Modifier {mod_name} not found on {obj_name}")
             else:

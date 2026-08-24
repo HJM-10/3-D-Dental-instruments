@@ -10,6 +10,29 @@ from typing import Dict, Any
 
 router = APIRouter(prefix="/blender", tags=["blender"])
 
+def get_blender_executable():
+    path = shutil.which("blender")
+    if path:
+        return path
+    
+    common_paths = [
+        r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe",
+        r"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe",
+        r"C:\Program Files\Blender Foundation\Blender 4.4\blender.exe",
+        r"C:\Program Files\Blender Foundation\Blender 4.3\blender.exe",
+        r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
+        r"C:\Program Files\Blender Foundation\Blender 4.1\blender.exe",
+        r"C:\Program Files\Blender Foundation\Blender 4.0\blender.exe",
+        r"C:\Program Files\Blender Foundation\Blender 3.6\blender.exe",
+    ]
+    for p in common_paths:
+        if os.path.exists(p):
+            return p
+            
+    return "blender"
+
+BLENDER_CMD = get_blender_executable()
+
 WORKSPACE_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TEMPLATES_DIR = os.path.join(WORKSPACE_ROOT, "templates")
 GENERATED_DIR = os.path.join(WORKSPACE_ROOT, "generated")
@@ -34,7 +57,7 @@ async def upload_template(model_id: str, file: UploadFile = File(...)):
     inspect_script = os.path.join(BLENDER_DIR, "inspect_template.py")
     try:
         subprocess.run([
-            "blender", "--background", blend_file,
+            BLENDER_CMD, "--background", blend_file,
             "--python", inspect_script, "--", "--output", schema_path
         ], check=True, capture_output=True)
     except Exception as e:
@@ -75,18 +98,18 @@ def get_schema(model_id: str):
     # Run blender headlessly
     try:
         subprocess.run([
-            "blender", "--background", blend_file,
+            BLENDER_CMD, "--background", blend_file,
             "--python", inspect_script, "--", "--output", schema_path
         ], check=True, capture_output=True)
     except subprocess.CalledProcessError as e:
-        err_msg = e.stderr.decode() if e.stderr else e.stdout.decode() if e.stdout else str(e)
-        print(f"Blender inspect error: {err_msg}")
+        err_msg = e.stderr.decode('utf-8', errors='replace') if e.stderr else e.stdout.decode('utf-8', errors='replace') if e.stdout else str(e)
+        print(f"Blender inspect error: {err_msg}".encode('ascii', errors='replace').decode('ascii'))
         # Clean up the output to find our custom sys.exit error strings
         lines = [line for line in err_msg.split('\n') if "Error:" in line]
         user_error = lines[0] if lines else err_msg
         raise HTTPException(status_code=400, detail=user_error)
     except Exception as e:
-        print(f"Blender inspect error: {e}")
+        print(f"Blender inspect error: {e}".encode('ascii', errors='replace').decode('ascii'))
         raise HTTPException(status_code=500, detail="Failed to execute Blender. Is it installed and in PATH?")
         
     if os.path.exists(schema_path):
@@ -120,20 +143,22 @@ def run_blender_generation(job_id: str, model_id: str, parameters: dict, output_
     
     try:
         res = subprocess.run([
-            "blender", "--background", blend_file,
+            BLENDER_CMD, "--background", blend_file,
             "--python", generate_script, "--",
             "--config", config_path, "--output", output_path
         ], check=True, capture_output=True)
-        print(f"Blender generate stdout: {res.stdout.decode()}")
+        stdout_str = res.stdout.decode('utf-8', errors='replace')
+        print(f"Blender generate stdout: {stdout_str}".encode('ascii', errors='replace').decode('ascii'))
         jobs[job_id]["status"] = "completed"
         jobs[job_id]["modelUrl"] = f"/generated/{os.path.basename(output_path)}"
     except subprocess.CalledProcessError as e:
-        err_msg = e.stderr.decode() if getattr(e, 'stderr', None) else str(e)
-        print(f"Blender generate error: {err_msg}\nStdout: {e.stdout.decode() if getattr(e, 'stdout', None) else ''}")
+        err_msg = e.stderr.decode('utf-8', errors='replace') if getattr(e, 'stderr', None) else str(e)
+        stdout_msg = e.stdout.decode('utf-8', errors='replace') if getattr(e, 'stdout', None) else ''
+        print(f"Blender generate error: {err_msg}\nStdout: {stdout_msg}".encode('ascii', errors='replace').decode('ascii'))
         jobs[job_id]["status"] = "failed"
         jobs[job_id]["error"] = err_msg
     except Exception as e:
-        print(f"Blender generate unexpected error: {e}")
+        print(f"Blender generate unexpected error: {e}".encode('ascii', errors='replace').decode('ascii'))
         jobs[job_id]["status"] = "failed"
         jobs[job_id]["error"] = str(e)
     finally:

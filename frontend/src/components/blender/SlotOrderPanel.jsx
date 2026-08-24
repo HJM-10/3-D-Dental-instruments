@@ -66,8 +66,8 @@ function SlotCard({ slotName, slotNumber, params, schema, isSelected, onSelect, 
         position: 'relative',
         padding: '12px',
         borderRadius: '10px',
-        border: '1.5px solid rgba(16,185,129,0.5)',
-        background: 'linear-gradient(135deg, rgba(16,185,129,0.08), rgba(5,150,105,0.04))',
+        border: '1.5px solid var(--brand-success)',
+        background: 'var(--glow-success)',
         display: 'flex',
         flexDirection: 'column',
         gap: '6px',
@@ -76,15 +76,15 @@ function SlotCard({ slotName, slotNumber, params, schema, isSelected, onSelect, 
       }}>
         {/* Slot label */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <span style={{ fontSize: '11px', fontWeight: '700', color: '#10b981', letterSpacing: '0.05em' }}>
+          <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--brand-success)', letterSpacing: '0.05em' }}>
             {slotName}
           </span>
           <button
             onClick={(e) => { e.stopPropagation(); onRemove(slotName); }}
             style={{
-              background: 'rgba(239,68,68,0.15)',
-              border: '1px solid rgba(239,68,68,0.3)',
-              color: '#ef4444',
+              background: 'var(--glow-danger)',
+              border: '1px solid var(--brand-danger)',
+              color: 'var(--brand-danger)',
               borderRadius: '50%',
               width: '20px',
               height: '20px',
@@ -104,20 +104,20 @@ function SlotCard({ slotName, slotNumber, params, schema, isSelected, onSelect, 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '2px' }}>
           {summary.slice(0, 3).map((item, i) => (
             <div key={i} style={{ display: 'flex', flexDirection: 'column', fontSize: '10px', lineHeight: '1.2' }}>
-              <span style={{ color: '#9ca3af', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
+              <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
                 {item.label}
               </span>
               {item.isColor ? (
-                <span style={{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '2px', background: item.colorHex, border: '1px solid rgba(255,255,255,0.2)', marginTop: '2px' }} />
+                <span style={{ display: 'inline-block', width: '12px', height: '12px', borderRadius: '2px', background: item.colorHex, border: '1px solid var(--border-color)', marginTop: '2px' }} />
               ) : (
-                <span style={{ color: '#e5e7eb', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '11px', marginTop: '1px' }}>
+                <span style={{ color: 'var(--text-primary)', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '11px', marginTop: '1px' }}>
                   {item.value}
                 </span>
               )}
             </div>
           ))}
           {summary.length > 3 && (
-            <span style={{ fontSize: '9px', color: '#6b7280', fontWeight: '600' }}>+{summary.length - 3} more</span>
+            <span style={{ fontSize: '9px', color: 'var(--text-muted)', fontWeight: '600' }}>+{summary.length - 3} more</span>
           )}
         </div>
       </div>
@@ -132,11 +132,11 @@ function SlotCard({ slotName, slotNumber, params, schema, isSelected, onSelect, 
         padding: '12px',
         borderRadius: '10px',
         border: isSelected
-          ? '1.5px solid #3b82f6'
-          : '1.5px dashed rgba(255,255,255,0.12)',
+          ? '1.5px solid var(--brand-primary)'
+          : '1.5px dashed var(--border-color)',
         background: isSelected
-          ? 'rgba(59,130,246,0.1)'
-          : 'rgba(255,255,255,0.02)',
+          ? 'var(--glow-primary)'
+          : 'var(--bg-surface)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -152,19 +152,19 @@ function SlotCard({ slotName, slotNumber, params, schema, isSelected, onSelect, 
         width: '26px',
         height: '26px',
         borderRadius: '50%',
-        background: isSelected ? 'rgba(59,130,246,0.25)' : 'rgba(255,255,255,0.05)',
+        background: isSelected ? 'var(--brand-primary)' : 'var(--bg-deep)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        border: `1px solid ${isSelected ? 'rgba(59,130,246,0.5)' : 'rgba(255,255,255,0.1)'}`,
+        border: `1px solid ${isSelected ? 'var(--brand-primary)' : 'var(--border-color)'}`,
       }}>
-        <Plus size={13} color={isSelected ? '#3b82f6' : '#555'} />
+        <Plus size={13} color={isSelected ? '#fff' : 'var(--text-muted)'} />
       </div>
-      <span style={{ fontSize: '10px', color: isSelected ? '#93c5fd' : '#555', letterSpacing: '0.04em', fontWeight: '600' }}>
+      <span style={{ fontSize: '10px', color: isSelected ? 'var(--brand-primary)' : 'var(--text-secondary)', letterSpacing: '0.04em', fontWeight: '600' }}>
         {slotName.split('.')[1] ? `#${slotName.split('.')[1]}` : slotName}
       </span>
       {isSelected && (
-        <span style={{ fontSize: '9px', color: '#60a5fa' }}>← active</span>
+        <span style={{ fontSize: '9px', color: 'var(--brand-primary)' }}>← active</span>
       )}
     </button>
   );
@@ -179,40 +179,40 @@ function OrderSummaryRow({ slotName, params, schema, onRemove }) {
       alignItems: 'flex-start',
       gap: '12px',
       padding: '12px 0',
-      borderBottom: '1px solid rgba(255,255,255,0.06)',
+      borderBottom: '1px solid var(--border-color)',
     }}>
       <div style={{
         width: '32px',
         height: '32px',
         borderRadius: '8px',
-        background: 'rgba(16,185,129,0.1)',
-        border: '1px solid rgba(16,185,129,0.3)',
+        background: 'var(--glow-success)',
+        border: '1px solid var(--brand-success)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
       }}>
-        <Package size={14} color="#10b981" />
+        <Package size={14} color="var(--brand-success)" />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: '12px', fontWeight: '700', color: '#e5e7eb', marginBottom: '4px' }}>{slotName}</div>
+        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '4px' }}>{slotName}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
           {summary.map((item, i) => (
             <span key={i} style={{
               fontSize: '11px',
-              background: 'rgba(255,255,255,0.06)',
-              border: '1px solid rgba(255,255,255,0.08)',
+              background: 'var(--bg-deep)',
+              border: '1px solid var(--border-color)',
               borderRadius: '4px',
               padding: '2px 6px',
-              color: '#9ca3af',
+              color: 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
               gap: '4px',
             }}>
-              <span style={{ color: '#6b7280' }}>{item.label}:</span>
+              <span style={{ color: 'var(--text-muted)' }}>{item.label}:</span>
               {item.isColor
                 ? <span style={{ display: 'inline-block', width: '10px', height: '10px', borderRadius: '2px', background: item.colorHex }} />
-                : <span style={{ color: '#d1d5db', fontWeight: '500' }}>{item.value}</span>
+                : <span style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{item.value}</span>
               }
             </span>
           ))}
@@ -220,7 +220,7 @@ function OrderSummaryRow({ slotName, params, schema, onRemove }) {
       </div>
       <button
         onClick={() => onRemove(slotName)}
-        style={{ background: 'transparent', border: 'none', color: '#4b5563', cursor: 'pointer', padding: '4px', flexShrink: 0 }}
+        style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px', flexShrink: 0 }}
       >
         <X size={14} />
       </button>
@@ -246,27 +246,24 @@ export default function SlotOrderPanel({
   const canOrder = filledCount > 0;
 
   return (
-    <div style={{
-      marginTop: '2rem',
-      background: 'linear-gradient(135deg, #0f172a, #111827)',
-      borderRadius: '16px',
-      border: '1px solid rgba(255,255,255,0.07)',
+    <div className="card" style={{
+      padding: 0,
       overflow: 'hidden',
     }}>
       {/* Header */}
       <div style={{
         padding: '20px 24px',
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
+        borderBottom: '1px solid var(--border-color)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: 'rgba(255,255,255,0.02)',
+        background: 'var(--bg-surface)',
       }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: '#f9fafb' }}>
+          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)' }}>
             Kit Configuration
           </h2>
-          <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#6b7280' }}>
+          <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
             Click an empty slot to select it, then click &ldquo;Add to Slot&rdquo; in the panel above.
           </p>
         </div>
@@ -274,16 +271,16 @@ export default function SlotOrderPanel({
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          background: filledCount > 0 ? 'rgba(16,185,129,0.1)' : 'rgba(255,255,255,0.04)',
-          border: `1px solid ${filledCount > 0 ? 'rgba(16,185,129,0.3)' : 'rgba(255,255,255,0.08)'}`,
+          background: filledCount > 0 ? 'var(--glow-success)' : 'var(--bg-deep)',
+          border: `1px solid ${filledCount > 0 ? 'var(--brand-success)' : 'var(--border-color)'}`,
           borderRadius: '8px',
           padding: '8px 14px',
         }}>
-          <Package size={16} color={filledCount > 0 ? '#10b981' : '#6b7280'} />
-          <span style={{ fontSize: '14px', fontWeight: '700', color: filledCount > 0 ? '#10b981' : '#6b7280' }}>
+          <Package size={16} color={filledCount > 0 ? 'var(--brand-success)' : 'var(--text-muted)'} />
+          <span style={{ fontSize: '14px', fontWeight: '700', color: filledCount > 0 ? 'var(--brand-success)' : 'var(--text-muted)' }}>
             {filledCount} / {slotCount}
           </span>
-          <span style={{ fontSize: '12px', color: '#6b7280' }}>drills</span>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>drills</span>
         </div>
       </div>
 
@@ -311,13 +308,13 @@ export default function SlotOrderPanel({
       {/* Order Summary */}
       {filledCount > 0 && (
         <div style={{
-          borderTop: '1px solid rgba(255,255,255,0.06)',
+          borderTop: '1px solid var(--border-color)',
           padding: '20px 24px',
         }}>
-          <h3 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: '700', color: '#f9fafb' }}>
+          <h3 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)' }}>
             Order Summary
           </h3>
-          <p style={{ margin: '0 0 14px', fontSize: '12px', color: '#6b7280' }}>
+          <p style={{ margin: '0 0 14px', fontSize: '12px', color: 'var(--text-secondary)' }}>
             {filledCount} drill{filledCount !== 1 ? 's' : ''} configured — this kit will be added as a single product.
           </p>
 
@@ -342,9 +339,9 @@ export default function SlotOrderPanel({
               width: '100%',
               padding: '14px',
               background: canOrder
-                ? 'linear-gradient(135deg, #10b981, #059669)'
-                : '#1f2937',
-              color: 'white',
+                ? 'var(--brand-primary)'
+                : 'var(--bg-deep)',
+              color: canOrder ? 'var(--text-inverse)' : 'var(--text-muted)',
               border: 'none',
               borderRadius: '10px',
               cursor: canOrder && !isAdding ? 'pointer' : 'not-allowed',
@@ -356,7 +353,7 @@ export default function SlotOrderPanel({
               gap: '10px',
               opacity: isAdding ? 0.7 : 1,
               transition: 'all 0.2s ease',
-              boxShadow: canOrder ? '0 4px 20px rgba(16,185,129,0.25)' : 'none',
+              boxShadow: canOrder ? '0 4px 20px var(--glow-primary)' : 'none',
             }}
           >
             <ShoppingCart size={18} />

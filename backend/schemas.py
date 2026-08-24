@@ -130,6 +130,7 @@ class OrderReview(BaseModel):
 class CustomOrderCreate(BaseModel):
     product_id: int
     slots: Dict[str, Any]
+    display_slots: Optional[Dict[str, Any]] = None
 
 class OrderItemResponse(BaseModel):
     id: int

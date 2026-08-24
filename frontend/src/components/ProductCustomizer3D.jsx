@@ -3,6 +3,7 @@ import { Upload, Sliders, Settings } from 'lucide-react';
 import api from '../services/api';
 import BlenderControls from './blender/BlenderControls';
 import BlenderViewer from './blender/BlenderViewer';
+import SlotOrderPanel from './blender/SlotOrderPanel';
 import { AuthContext } from '../context/AuthContext';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 
@@ -56,12 +57,53 @@ export default function ProductCustomizer3D() {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [filledSlots, setFilledSlots] = useState({});
   const [slotUrls, setSlotUrls] = useState({});
+  const [lightingIntensity, setLightingIntensity] = useState(1.0);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  useEffect(() => {
+    if (schema?.defaultLightingIntensity !== undefined) {
+      setLightingIntensity(schema.defaultLightingIntensity);
+    }
+  }, [schema]);
 
   const API_BASE = import.meta.env.VITE_API_URL;
 
   const handleAddToSlot = (params) => {
     if (!selectedSlot) return;
-    setFilledSlots(prev => ({ ...prev, [selectedSlot]: params }));
+    
+    setFilledSlots(prev => {
+      const nextFilled = { ...prev, [selectedSlot]: params };
+      
+      const slotCount = schema?.slotCount || 30;
+      if (slotCount) {
+        const slotPrefix = schema?.slotPrefix || 'Slot.';
+        const currentIndex = parseInt(selectedSlot.replace(slotPrefix, ''), 10) || 1;
+        let nextIndex = currentIndex + 1;
+        
+        let foundNext = false;
+        while (nextIndex <= slotCount) {
+          const nextSlotName = `${slotPrefix}${String(nextIndex).padStart(3, '0')}`;
+          if (!nextFilled[nextSlotName]) {
+            setSelectedSlot(nextSlotName);
+            foundNext = true;
+            break;
+          }
+          nextIndex++;
+        }
+        
+        if (!foundNext) {
+          for (let i = 1; i < currentIndex; i++) {
+            const nextSlotName = `${slotPrefix}${String(i).padStart(3, '0')}`;
+            if (!nextFilled[nextSlotName]) {
+              setSelectedSlot(nextSlotName);
+              break;
+            }
+          }
+        }
+      }
+      return nextFilled;
+    });
+
     if (modelUrl) {
       setSlotUrls(prev => ({ ...prev, [selectedSlot]: modelUrl }));
     }
@@ -72,13 +114,42 @@ export default function ProductCustomizer3D() {
       alert("Please configure at least one slot first.");
       return;
     }
+
+    const displaySlots = {};
+    for (const [slotName, params] of Object.entries(filledSlots)) {
+      displaySlots[slotName] = {};
+      for (const input of schema?.inputs || []) {
+        if (input.hidden) continue;
+        const raw = params[input.id];
+        if (raw === undefined || raw === null) continue;
+        
+        const unitKey = input.unit || 'none';
+        const suffix = unitKey === 'm' ? ' m' : unitKey === 'cm' ? ' cm' : unitKey === 'mm' ? ' mm' : unitKey === 'in' ? ' in' : unitKey === 'ft' ? ' ft' : unitKey === 'rad' ? ' rad' : unitKey === 'deg' ? '°' : '';
+        const scaler = unitKey === 'none' ? 1 : (
+          unitKey === 'm' ? 1 :
+          unitKey === 'cm' ? 100 :
+          unitKey === 'mm' ? 1000 :
+          unitKey === 'in' ? 39.3701 :
+          unitKey === 'ft' ? 3.28084 :
+          unitKey === 'deg' ? 57.2957795 : 1
+        );
+        let displayVal;
+        if (typeof raw === 'number') {
+          displayVal = (raw * scaler).toFixed(2) + suffix;
+        } else {
+          displayVal = String(raw);
+        }
+        displaySlots[slotName][input.name] = displayVal;
+      }
+    }
     
     try {
       await api.post(`/orders/custom`, {
         product_id: parseInt(id),
-        slots: filledSlots
+        slots: filledSlots,
+        display_slots: displaySlots
       });
-      alert("Custom quote requested successfully! Admin will review your order.");
+      setShowSuccessModal(true);
       setFilledSlots({});
       setSlotUrls({});
       setSelectedSlot(null);
@@ -186,13 +257,14 @@ export default function ProductCustomizer3D() {
   }, [id, API_BASE]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '1rem', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', gap: '2rem', paddingBottom: '3rem' }}>
+      {/* Top Section: 3D Viewer & Controls */}
       <div style={{
         display: 'flex',
         flexDirection: 'row',
-        flex: 1,
         width: '100%',
-        minHeight: 0,
+        height: '65vh',
+        minHeight: '500px',
         gap: '1rem',
       }}>
       <div style={{
@@ -256,6 +328,15 @@ export default function ProductCustomizer3D() {
                 <p style={{ marginTop: '1rem', fontWeight: 600, color: '#fff' }}>Generating via Blender...</p>
               </div>
             )}
+            {error && (
+              <div style={{
+                position: 'absolute', top: '1rem', left: '50%', transform: 'translateX(-50%)', zIndex: 20,
+                background: 'rgba(127,29,29,0.9)', color: '#f87171', padding: '0.75rem 1.5rem', borderRadius: '0.5rem',
+                boxShadow: '0 4px 6px rgba(0,0,0,0.3)', fontWeight: 'bold'
+              }}>
+                {error}
+              </div>
+            )}
             <div style={{ position: 'absolute', inset: 0 }}>
               <ErrorBoundary>
                 <BlenderViewer 
@@ -268,6 +349,8 @@ export default function ProductCustomizer3D() {
                   generatableObjectName={schema?.generatableObjectName}
                   slotDrillZOffset={schema?.slotDrillZOffset}
                   slotPrefix={schema?.slotPrefix}
+                  lightingIntensity={lightingIntensity}
+                  schema={schema}
                 />
               </ErrorBoundary>
             </div>
@@ -293,7 +376,7 @@ export default function ProductCustomizer3D() {
       {(schema || isAdminRole) && (
         <div className="card" style={{
           width: '320px', flexShrink: 0, display: 'flex',
-          flexDirection: 'column', maxHeight: '100%', overflow: 'hidden', padding: 0,
+          flexDirection: 'column', height: '100%', overflow: 'hidden', padding: 0,
         }}>
           <div style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border-subtle)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{ padding: '0.5rem', background: 'rgba(59,130,246,0.1)', borderRadius: '0.5rem', border: '1px solid rgba(59,130,246,0.2)' }}>
@@ -323,6 +406,8 @@ export default function ProductCustomizer3D() {
                 onSchemaUpdate={handleSchemaUpdate}
                 selectedSlot={selectedSlot}
                 onAddToSlot={handleAddToSlot}
+                lightingIntensity={lightingIntensity}
+                onLightingIntensityChange={setLightingIntensity}
               />
             )}
           </div>
@@ -330,95 +415,52 @@ export default function ProductCustomizer3D() {
       )}
       </div>
 
-      {/* Slot Table Section */}
+      {/* Slot Order Panel Section */}
       {schema && (
-        <div className="card" style={{ flexShrink: 0, padding: '1.5rem', overflowY: 'auto', maxHeight: '35%' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <div>
-              <h2 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-primary)' }}>Slot Configuration</h2>
-              <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>Click a slot to configure it, then click "Add to Slot" in the panel.</p>
+        <div style={{ flexShrink: 0, marginTop: '1rem' }}>
+          <SlotOrderPanel
+            schema={schema}
+            slots={filledSlots}
+            selectedSlot={selectedSlot}
+            onSelectSlot={setSelectedSlot}
+            onRemoveSlot={(slot) => {
+              setFilledSlots(prev => {
+                const next = { ...prev };
+                delete next[slot];
+                return next;
+              });
+              if (selectedSlot === slot) setSelectedSlot(null);
+            }}
+            onProceedToOrder={handleRequestQuote}
+          />
+        </div>
+      )}
+
+      {/* Success Modal */}
+      {showSuccessModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999
+        }}>
+          <div className="card" style={{ padding: '2rem', textAlign: 'center', maxWidth: '400px', margin: '0 1rem' }}>
+            <div style={{
+              width: '3rem', height: '3rem', borderRadius: '50%', background: 'rgba(16, 185, 129, 0.1)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: '#10b981'
+            }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
             </div>
-            <button 
-              className="btn btn-primary"
-              onClick={handleRequestQuote}
-              disabled={Object.keys(filledSlots).length === 0}
-            >
-              Request Custom Quote
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+              Request Sent Successfully!
+            </h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
+              Your custom kit configuration has been submitted. Our admin team will review your order and get back to you with a quote shortly.
+            </p>
+            <button className="btn btn-primary" onClick={() => setShowSuccessModal(false)} style={{ width: '100%' }}>
+              Continue
             </button>
-          </div>
-          
-          <div className="table-wrapper">
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-              <thead>
-                <tr style={{ background: 'var(--bg-base)', borderBottom: '1px solid var(--glass-border-subtle)' }}>
-                  <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Slot</th>
-                  <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Status</th>
-                  {schema.parameters && Object.keys(schema.parameters).map(param => (
-                    <th key={param} style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                      {param}
-                    </th>
-                  ))}
-                  <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Array.from({ length: schema.slotCount || 0 }).map((_, i) => {
-                  const numPart = String(i + 1).padStart(3, '0');
-                  const slotName = `${schema.slotPrefix || 'Slot.'}${numPart}`;
-                  const isFilled = !!filledSlots[slotName];
-                  const isSelected = selectedSlot === slotName;
-                  
-                  return (
-                    <tr 
-                      key={slotName}
-                      onClick={() => setSelectedSlot(slotName)}
-                      style={{
-                        background: isSelected ? 'rgba(59, 130, 246, 0.1)' : isFilled ? 'rgba(16, 185, 129, 0.05)' : 'transparent',
-                        borderBottom: '1px solid var(--border-color)',
-                        cursor: 'pointer',
-                        transition: 'background-color 0.2s ease',
-                      }}
-                    >
-                      <td style={{ padding: '1rem', fontWeight: 'bold', color: 'var(--text-primary)' }}>{slotName}</td>
-                      <td style={{ padding: '1rem' }}>
-                        {isFilled ? (
-                          <span style={{ color: 'var(--brand-primary)', fontSize: '0.75rem', fontWeight: 700, background: 'rgba(16, 185, 129, 0.2)', padding: '0.25rem 0.5rem', borderRadius: '1rem' }}>Configured</span>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Empty</span>
-                        )}
-                      </td>
-                      {schema.parameters && Object.keys(schema.parameters).map(param => (
-                        <td key={param} style={{ padding: '1rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-                          {isFilled && filledSlots[slotName][param] !== undefined ? 
-                            (typeof filledSlots[slotName][param] === 'number' ? filledSlots[slotName][param].toFixed(2) : filledSlots[slotName][param]) 
-                            : '-'}
-                        </td>
-                      ))}
-                      <td style={{ padding: '1rem', textAlign: 'right' }}>
-                        {isFilled && (
-                          <button 
-                            className="btn-icon"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setFilledSlots(prev => {
-                                const next = { ...prev };
-                                delete next[slotName];
-                                return next;
-                              });
-                              if (selectedSlot === slotName) setSelectedSlot(null);
-                            }}
-                            style={{ color: '#ef4444', border: 'none', background: 'transparent', fontSize: '1.25rem' }}
-                            title="Clear Slot"
-                          >
-                            &times;
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
           </div>
         </div>
       )}
