@@ -1,4 +1,4 @@
-﻿# DNF Trading Platform
+# DNF Trading Platform
 
 A full-stack web application for DNF Trading — featuring product catalog management, real-time 3D model customization, order management, and analytics.
 
@@ -97,88 +97,73 @@ GRANT ALL PRIVILEGES ON DATABASE dnf TO postgres;
 
 ---
 
-## 2. Backend Setup
+## 2. Automated Setup & Run (Recommended)
 
-`ash
-cd "e:\projects\dnf trd\backend"
-`
+We have provided automated scripts that will set up the Python virtual environment, install all dependencies (backend and frontend), and start the application.
 
-### Create and activate virtual environment
+### Setup
 
-`ash
-# Windows
-python -m venv venv
-venv\Scripts\activate
+Run the appropriate setup script for your Operating System from the project root.
 
-# macOS / Linux
-python -m venv venv
-source venv/bin/activate
-`
+**Windows:**
+```bat
+setup.bat
+```
 
-### Install dependencies
+**macOS / Linux:**
+```bash
+./setup.sh
+```
 
-`ash
-pip install -r requirements.txt
-`
+### Start Servers
 
-### Configure environment variables
+Once setup is complete, you can start both the backend and frontend simultaneously.
 
-Edit backend/.env:
+**Windows:**
+```bat
+start_app.bat
+```
 
-`env
-DATABASE_URL=postgresql://postgres:password@localhost/dnf
-JWT_SECRET=supersecretkey_change_in_production
-`
+**macOS / Linux:**
+```bash
+./start_app.sh
+```
 
-### Start the backend
-
-`ash
-uvicorn main:app --reload
-`
-
-Backend available at: http://localhost:8000
-Swagger docs at:      http://localhost:8000/docs
+App URLs:
+- Frontend Application: http://localhost:5173
+- Backend API Docs: http://localhost:8000/docs
 
 ---
 
-## 3. Frontend Setup
+## 3. Manual Setup (Fallback)
 
-Open a NEW terminal (keep backend running):
+If you prefer to run the setup manually:
 
-`ash
-cd "e:\projects\dnf trd\frontend"
-`
+### Backend
+```bash
+cd backend
+python -m venv venv
+# Windows: venv\Scripts\activate
+# Mac/Linux: source venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
 
-### Install dependencies
-
-`ash
+### Frontend
+```bash
+cd frontend
 npm install
-`
-
-### Configure environment variables
-
-Edit frontend/.env:
-
-`env
-VITE_API_URL=http://localhost:8000
-`
-
-### Start the frontend
-
-`ash
 npm run dev
-`
-
-App available at: http://localhost:5173
+```
 
 ---
 
 ## 4. Seed Sample Data (Optional)
 
-`ash
+```bash
 # With venv active, from the backend directory:
 python seed_3d_product.py
-`
+```
 
 ---
 
@@ -186,11 +171,11 @@ python seed_3d_product.py
 
 Register via the UI, or create a super admin via API:
 
-`ash
+```bash
 curl -X POST http://localhost:8000/auth/register ^
   -H "Content-Type: application/json" ^
   -d "{\"name\":\"Admin User\",\"email\":\"admin@gmail.com\",\"password\":\"admin123\",\"role\":\"super_admin\"}"
-`
+```
 
 | Role | Access |
 |---|---|
@@ -200,28 +185,9 @@ curl -X POST http://localhost:8000/auth/register ^
 
 ---
 
-## 6. Running Both Servers (Quick Reference)
-
-Terminal 1 — Backend:
-`ash
-cd "e:\projects\dnf trd\backend"
-venv\Scripts\activate
-uvicorn main:app --reload
-`
-
-Terminal 2 — Frontend:
-`ash
-cd "e:\projects\dnf trd\frontend"
-npm run dev
-`
-
-Open http://localhost:5173 in your browser.
-
----
-
 ## 7. Production Build
 
-`ash
+` ash
 cd "e:\projects\dnf trd\frontend"
 npm run build
 `
