@@ -574,11 +574,7 @@ const ProductDetails = () => {
           </dl>
         </div>
 
-        <div className="product-info-panel product-trust-panel">
-          <div><ShieldCheck size={22} /> Clinical-grade catalog data</div>
-          <div><Truck size={22} /> Ready for order workflow</div>
-          <div><Package size={22} /> Product-specific images and options</div>
-        </div>
+
       </section>
 
       {relatedProducts.length > 0 && (

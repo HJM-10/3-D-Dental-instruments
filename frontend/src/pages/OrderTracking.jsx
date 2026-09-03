@@ -324,6 +324,25 @@ const OrderTracking = () => {
           </table>
         </div>
       </div>
+
+      {order.items?.[0]?.configuration?.pdf_url && (
+        <div className="card" style={{ marginTop: '2rem', overflow: 'visible' }}>
+          <h3 style={{ marginBottom: '1rem' }}>Quote Document Viewer</h3>
+          <object 
+            data={`${import.meta.env.VITE_API_URL}${order.items[0].configuration.pdf_url}`} 
+            type="application/pdf"
+            style={{ width: '100%', height: '600px', border: '1px solid var(--border-color)', borderRadius: '0.5rem' }} 
+            title="Quote PDF Viewer"
+          >
+            <embed 
+              src={`${import.meta.env.VITE_API_URL}${order.items[0].configuration.pdf_url}`} 
+              type="application/pdf"
+              style={{ width: '100%', height: '600px', border: 'none', borderRadius: '0.5rem' }}
+            />
+            <p>Your browser does not support PDFs. <a href={`${import.meta.env.VITE_API_URL}${order.items[0].configuration.pdf_url}`} target="_blank" rel="noreferrer">Download the PDF</a>.</p>
+          </object>
+        </div>
+      )}
     </div>
   );
 };

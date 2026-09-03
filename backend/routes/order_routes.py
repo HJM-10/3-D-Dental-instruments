@@ -86,31 +86,100 @@ def create_custom_order(
     db.commit()
 
     # Generate PDF
+    WORKSPACE_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     try:
         from routes.blender_routes import GENERATED_DIR
     except ImportError:
-        WORKSPACE_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
         GENERATED_DIR = os.path.join(WORKSPACE_ROOT, "generated")
         os.makedirs(GENERATED_DIR, exist_ok=True)
 
     pdf_filename = f"quote_request_{new_order.id}_{uuid.uuid4().hex[:8]}.pdf"
     pdf_path = os.path.join(GENERATED_DIR, pdf_filename)
 
-    c = canvas.Canvas(pdf_path, pagesize=letter)
-    c.setFont("Helvetica-Bold", 16)
-    c.drawString(50, 750, f"Custom Quote Request - Order #{new_order.id}")
+    # New SimpleDocTemplate layout
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT
+
+    # Create watermark image once
+    watermark_path = None
+    logo_path = os.path.abspath(os.path.join(WORKSPACE_ROOT, "frontend", "public", "logo.png"))
+    if os.path.exists(logo_path):
+        try:
+            from PIL import Image as PILImage
+            with PILImage.open(logo_path) as pil_img:
+                if pil_img.mode != 'RGBA':
+                    pil_img = pil_img.convert('RGBA')
+                alpha = pil_img.split()[3]
+                alpha = alpha.point(lambda p: p * 0.15) # 15% opacity
+                pil_img.putalpha(alpha)
+                watermark_path = os.path.join(GENERATED_DIR, "watermark_tmp.png")
+                pil_img.save(watermark_path, "PNG")
+        except Exception as e:
+            print("Error making watermark:", e)
+
+    def draw_background(canvas_obj, doc_obj):
+        canvas_obj.saveState()
+        
+        # Blue border lines (rectangular)
+        canvas_obj.setStrokeColorRGB(0.13, 0.38, 0.94)
+        canvas_obj.setLineWidth(4)
+        canvas_obj.rect(20, 20, 572, 752)
+        
+        # Watermark
+        if watermark_path and os.path.exists(watermark_path):
+            try:
+                from reportlab.lib.utils import ImageReader
+                img = ImageReader(watermark_path)
+                iw, ih = img.getSize()
+                aspect = ih / float(iw)
+                draw_w = 400
+                draw_h = draw_w * aspect
+                canvas_obj.drawImage(watermark_path, 306 - draw_w/2, 396 - draw_h/2, width=draw_w, height=draw_h, mask='auto')
+            except Exception:
+                pass
+                
+        canvas_obj.restoreState()
+
+    doc = SimpleDocTemplate(pdf_path, pagesize=letter, leftMargin=50, rightMargin=50, topMargin=50, bottomMargin=50)
+    elements = []
+    styles = getSampleStyleSheet()
     
-    c.setFont("Helvetica", 12)
-    c.drawString(50, 720, f"Date: {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')} UTC")
-    c.drawString(50, 700, f"Client: {current_user.name} ({current_user.email})")
-    c.drawString(50, 680, f"Product: {product.name}")
+    # Top Header Logo
+    if os.path.exists(logo_path):
+        try:
+            from reportlab.lib.utils import ImageReader
+            from reportlab.platypus import Image
+            img = ImageReader(logo_path)
+            iw, ih = img.getSize()
+            aspect = ih / float(iw)
+            draw_w = 120
+            draw_h = draw_w * aspect
+            elements.append(Image(logo_path, width=draw_w, height=draw_h))
+            elements.append(Spacer(1, 20))
+        except Exception:
+            pass
     
-    y = 640
-    c.setFont("Helvetica-Bold", 14)
-    c.drawString(50, y, "Configured Slots:")
-    y -= 20
+    # Title
+    title_style = ParagraphStyle('TitleStyle', parent=styles['Heading1'], alignment=TA_CENTER)
+    elements.append(Paragraph(f"Custom Quote Request - Order #{new_order.id}", title_style))
+    elements.append(Spacer(1, 20))
     
-    c.setFont("Helvetica", 10)
+    # Details
+    from datetime import timezone
+    date_str = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+    elements.append(Paragraph(f"<b>Date:</b> {date_str} UTC", styles['Normal']))
+    elements.append(Paragraph(f"<b>Client:</b> {current_user.name} ({current_user.email})", styles['Normal']))
+    elements.append(Paragraph(f"<b>Product:</b> {product.name}", styles['Normal']))
+    elements.append(Paragraph(f"<b>Estimated Total:</b> ${new_order.total_price:.2f}", styles['Normal']))
+    elements.append(Spacer(1, 25))
+    
+    elements.append(Paragraph(f"<b>Configured Slots:</b>", styles['Heading3']))
+    elements.append(Spacer(1, 10))
+    
+    table_data = [["Slot(s)", "Configuration Details"]]
+    
     slots_to_print = request.display_slots if request.display_slots and len(request.display_slots) > 0 else request.slots
     
     # Load schema if available for the raw slots fallback
@@ -144,8 +213,7 @@ def create_custom_order(
             
         filtered_entries = []
         if request.display_slots and len(request.display_slots) > 0:
-            # display_slots already contains nice strings
-            filtered_entries = [f"{k}: {v}" for k, v in params.items()]
+            filtered_entries = [f"<b>{k}</b>: {v}" for k, v in params.items()]
         else:
             if schema and "inputs" in schema:
                 for input_def in schema["inputs"]:
@@ -170,12 +238,12 @@ def create_custom_order(
                     else:
                         display_val = str(raw_val)
                         
-                    filtered_entries.append(f"{input_def['name']}: {display_val}")
+                    filtered_entries.append(f"<b>{input_def['name']}</b>: {display_val}")
             else:
                 filtered_params = {k: v for k, v in params.items() if "Smooth by Angle" not in k and "Boolean" not in k}
                 if not filtered_params:
                     filtered_params = params
-                filtered_entries = [f"{k.split('::')[-1].replace('Socket_', 'Param ')}: {v}" for k, v in filtered_params.items()]
+                filtered_entries = [f"<b>{k.split('::')[-1].replace('Socket_', 'Param ')}</b>: {v}" for k, v in filtered_params.items()]
 
         if not filtered_entries:
             continue
@@ -185,44 +253,39 @@ def create_custom_order(
             grouped_slots[hash_key] = {"slots": [], "entries": filtered_entries}
         grouped_slots[hash_key]["slots"].append(slot_name)
         
-    # Now print the grouped slots
     for group in grouped_slots.values():
         slot_names = group["slots"]
         
-        # Format the slot name header nicely
         if len(slot_names) == 1:
-            slot_label = f"{slot_names[0]}:"
+            slot_label = f"<b>{slot_names[0]}</b>"
         elif len(slot_names) <= 3:
-            slot_label = f"{', '.join(slot_names)}:"
+            slot_label = f"<b>{', '.join(slot_names)}</b>"
         else:
-            slot_label = f"{len(slot_names)} slots (e.g. {', '.join(slot_names[:3])}):"
+            slot_label = f"<b>{len(slot_names)} slots</b><br/>(e.g. {', '.join(slot_names[:3])})"
             
-        if y < 100:
-            c.showPage()
-            y = 750
-            c.setFont("Helvetica", 10)
-            
-        c.setFont("Helvetica-Bold", 10)
-        c.drawString(50, y, slot_label)
-        y -= 15
+        param_str = "<br/>".join(group["entries"])
         
-        c.setFont("Helvetica", 10)
-        param_str = ", ".join(group["entries"])
+        # Use Paragraph to allow formatting and wrapping in table
+        table_data.append([Paragraph(slot_label, styles['Normal']), Paragraph(param_str, styles['Normal'])])
         
-        # Split long strings into multiple lines
-        import textwrap
-        lines = textwrap.wrap(param_str, width=90)
-        for line in lines:
-            if y < 100:
-                c.showPage()
-                y = 750
-                c.setFont("Helvetica", 10)
-            c.drawString(70, y, line) 
-            y -= 15
-        
-        y -= 5
+    if len(table_data) > 1:
+        t = Table(table_data, colWidths=[150, 350], repeatRows=1)
+        t.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#3a7bd5")),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 12),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+            ('TOPPADDING', (0, 0), (-1, 0), 10),
+            ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor("#f8f9fa")),
+            ('GRID', (0, 0), (-1, -1), 1, colors.HexColor("#dddddd")),
+            ('PADDING', (0, 0), (-1, -1), 10),
+        ]))
+        elements.append(t)
 
-    c.save()
+    doc.build(elements, onFirstPage=draw_background, onLaterPages=draw_background)
 
     pdf_url = f"/generated/{pdf_filename}"
     order_item.configuration["pdf_url"] = pdf_url
