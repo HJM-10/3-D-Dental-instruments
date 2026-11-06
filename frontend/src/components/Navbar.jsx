@@ -1,12 +1,14 @@
-import React, { useContext, useState, useEffect, useRef } from 'react';
+import { useContext, useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { CartContext } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import {
-  Menu, Sun, Moon, LogOut, Settings, User,
-  ShoppingCart, ChevronRight,
+  Menu, Sun, Moon, LogOut, Settings,
+  ShoppingCart, ChevronRight, Palette, Search, ArrowRight,
 } from 'lucide-react';
+import { useAppearance } from '../context/AppearanceContext';
+import AppearancePanel from './AppearancePanel';
 
 const ROUTE_LABELS = {
   '/dashboard':  'Dashboard',
@@ -18,6 +20,7 @@ const ROUTE_LABELS = {
   '/analytics':  'Analytics',
   '/users':      'Users',
   '/customize':  'Customize',
+  '/quotes':     'Quotes',
 };
 
 const ROLE_BADGE = {
@@ -33,7 +36,12 @@ const Navbar = ({ toggleSidebar }) => {
   const navigate         = useNavigate();
   const location         = useLocation();
 
-  const [theme, setTheme]       = useState(() => localStorage.getItem('theme') || 'dark');
+  const { mode: theme, setMode: setTheme } = useAppearance();
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [searchDraft, setSearchDraft] = useState(null);
+  const search = searchDraft?.key === location.key ? searchDraft.value : new URLSearchParams(location.search).get('q') || '';
+  const setSearch = (value) => setSearchDraft({ key: location.key, value });
+  const appearanceRef = useRef(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -43,21 +51,18 @@ const Navbar = ({ toggleSidebar }) => {
   const currentLabel = matchedRoute ? ROUTE_LABELS[matchedRoute] : 'Dashboard';
   const roleInfo     = ROLE_BADGE[user?.role] || ROLE_BADGE.user;
 
-  // Sync theme with document
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
-  }, [theme]);
-
   // Close dropdown on outside click
   useEffect(() => {
     const handler = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDropdownOpen(false);
       }
+      if (appearanceRef.current && !appearanceRef.current.contains(e.target)) setAppearanceOpen(false);
     };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    const onKey = (event) => { if (event.key === 'Escape') { setAppearanceOpen(false); setDropdownOpen(false); } };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', handler); document.removeEventListener('keydown', onKey); };
   }, []);
 
   const handleLogout = async () => {
@@ -107,10 +112,17 @@ const Navbar = ({ toggleSidebar }) => {
         <span className="topbar-title mobile-only-flex" id="topbar-mobile-title">
           {currentLabel}
         </span>
+        {!isAdminRole && <form className="customer-global-search" role="search" onSubmit={(event) => { event.preventDefault(); navigate(`/categories?q=${encodeURIComponent(search.trim())}`); }}>
+          <Search size={18} /><input aria-label="Search instruments" placeholder="Search instruments, kits, or part numbers…" value={search} onChange={(event) => setSearch(event.target.value)} /><button type="submit" aria-label="Submit instrument search"><ArrowRight size={17} /></button>
+        </form>}
       </div>
 
       {/* Right side */}
       <div className="topbar-right">
+        {isAdminRole && <div className="appearance-menu" ref={appearanceRef}>
+          <button className="btn-icon" aria-label="Customize appearance" aria-expanded={appearanceOpen} onClick={() => setAppearanceOpen((open) => !open)}><Palette size={19} /></button>
+          {appearanceOpen && <div className="appearance-popover"><AppearancePanel /></div>}
+        </div>}
         {/* Cart badge (non-admin only) */}
         {!isAdminRole && (
           <div className="cart-badge-wrap">
