@@ -76,7 +76,7 @@ dnf trd/
 
 ## Prerequisites
 
-- **Node.js** v18+ — https://nodejs.org
+- **Node.js** v22+ with npm v10.5.1+ - https://nodejs.org
 - **Python** 3.10+ — https://python.org
 - **PostgreSQL** 14+ — https://www.postgresql.org/download/
 - **pip** (bundled with Python)
@@ -186,6 +186,37 @@ curl -X POST http://localhost:8000/auth/register ^
 ---
 
 ## 7. Production Build
+
+### LiteCI/CD deployment
+
+Use Node.js 22 or newer for the frontend build; `camera-controls` requires it.
+Run `npm ci` followed by `npm run build` in `frontend`, and publish `frontend/dist`.
+
+In `backend`, use Python 3.12 and run:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip check
+```
+
+Start the backend from the `backend` directory with:
+
+```bash
+.venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Set `DATABASE_URL` and `JWT_SECRET` in the deployment environment, and set
+`VITE_API_URL` to the public backend URL before building the frontend.
+
+The requirements use `psycopg2-binary` so the managed build container does not
+need a compiler, PostgreSQL headers, or `pg_config`. It provides the same
+`psycopg2` module used by SQLAlchemy; the database URL does not need to change.
+The binary package bundles libpq/OpenSSL, so update the package to update those
+libraries. If maintaining your own production image, Psycopg recommends building
+`psycopg2` from source instead: install `build-essential`, `python3-dev`, and
+`libpq-dev` in that image and replace the binary requirement with
+`psycopg2==2.9.12`. See https://www.psycopg.org/docs/install.html.
 
 ` ash
 cd "e:\projects\dnf trd\frontend"
