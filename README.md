@@ -206,8 +206,15 @@ Start the backend from the `backend` directory with:
 .venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-Set `DATABASE_URL` and `JWT_SECRET` in the deployment environment, and set
-`VITE_API_URL` to the public backend URL before building the frontend.
+Set `DATABASE_URL`, `JWT_SECRET`, and `CORS_ALLOWED_ORIGINS` in the backend
+runtime environment. Set `CORS_ALLOWED_ORIGINS` to the public frontend origin,
+for example `https://app.example.com`. Include the scheme and any non-default
+port. Omit paths and trailing slashes. Separate multiple origins with commas.
+Restart or redeploy the backend after changing these settings.
+
+Set `VITE_API_URL` to the public backend URL, for example
+`https://api.example.com`, in the frontend build environment. Rebuild and
+redeploy the frontend after changing it.
 
 The requirements use `psycopg2-binary` so the managed build container does not
 need a compiler, PostgreSQL headers, or `pg_config`. It provides the same
