@@ -53,6 +53,9 @@ def _safe_duration(value):
     return max(0.0, min(duration, 86400.0))
 
 
+CONFIRMED = {"approved", "under manufacturing", "under_manufacturing", "manufacturing", "shipped", "delivered"}
+
+
 def _series_for_last_days(orders, days=30):
     today = date.today()
     start = today - timedelta(days=days - 1)
@@ -65,7 +68,8 @@ def _series_for_last_days(orders, days=30):
         order_date = (order.created_at or datetime.utcnow()).date()
         if order_date not in buckets:
             continue
-        buckets[order_date]["revenue"] += float(order.total_price or 0)
+        if order.status in CONFIRMED:
+            buckets[order_date]["revenue"] += float(order.total_price or 0)
         buckets[order_date]["orders"] += 1
 
     return [
@@ -134,16 +138,25 @@ def get_dashboard_metrics(
     total_users = len(users)
     total_customers = len([user for user in users if user.role == "user"])
     total_orders = len(orders)
-    total_revenue = sum(float(order.total_price or 0) for order in orders)
-    avg_order_value = total_revenue / total_orders if total_orders else 0
+    confirmed = {order.id: order for order in orders if order.status in CONFIRMED}
+    total_revenue = sum(float(order.total_price or 0) for order in confirmed.values())
+    avg_order_value = total_revenue / len(confirmed) if confirmed else 0
 
-    product_by_id = {product.id: product for product in products}
-    sales_by_product = defaultdict(lambda: {"quantity": 0, "revenue": 0.0})
+    # Allocate a negotiated order total in proportion to the original line values.
+    # Legacy orders without snapshots use quantities, never today's catalog prices.
+    lines = defaultdict(list)
     for item in order_items:
-        quantity = int(item.quantity or 0)
-        product = product_by_id.get(item.product_id)
-        sales_by_product[item.product_id]["quantity"] += quantity
-        sales_by_product[item.product_id]["revenue"] += quantity * float(product.base_price or 0 if product else 0)
+        if item.order_id in confirmed:
+            lines[item.order_id].append(item)
+    sales_by_product = defaultdict(lambda: {"quantity": 0, "revenue": 0.0})
+    for order_id, items in lines.items():
+        weights = [item.quantity * (item.unit_price or 0) for item in items]
+        if not sum(weights) or any(item.unit_price is None for item in items):
+            weights = [item.quantity or 0 for item in items]
+        divisor = sum(weights) or 1
+        for item, weight in zip(items, weights):
+            sales_by_product[item.product_id]["quantity"] += item.quantity or 0
+            sales_by_product[item.product_id]["revenue"] += confirmed[order_id].total_price * weight / divisor
 
     sales_rows = [
         _product_snapshot(
@@ -233,7 +246,8 @@ def get_dashboard_metrics(
     user_order_counts = defaultdict(lambda: {"orders": 0, "revenue": 0.0})
     for order in orders:
         user_order_counts[order.user_id]["orders"] += 1
-        user_order_counts[order.user_id]["revenue"] += float(order.total_price or 0)
+        if order.status in CONFIRMED:
+            user_order_counts[order.user_id]["revenue"] += float(order.total_price or 0)
 
     user_engagement_counts = defaultdict(int)
     for event in engagements:

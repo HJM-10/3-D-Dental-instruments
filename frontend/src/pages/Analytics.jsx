@@ -323,7 +323,7 @@ const Analytics = () => {
       </div>
 
       <section className="analytics-kpi-grid">
-        <KpiCard icon={DollarSign} label="Order value" value={money(metrics.total_revenue)} detail="All orders; payment collection not connected" tone="green" />
+        <KpiCard icon={DollarSign} label="Order value" value={money(metrics.total_revenue)} detail="Confirmed orders only. Payments are not tracked." tone="green" />
         <KpiCard icon={ShoppingBag} label="Orders" value={number(metrics.total_orders)} detail="All statuses included" tone="blue" />
         <KpiCard icon={Users} label="Customers" value={number(metrics.total_customers || metrics.total_users)} detail={`${number(metrics.total_users)} total accounts`} tone="purple" />
         <KpiCard icon={Eye} label="Product views" value={number(metrics.total_product_views)} detail={`${seconds(metrics.avg_product_view_seconds)} avg view`} tone="amber" />

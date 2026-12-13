@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from sqlalchemy import text
+import re
 from fastapi.middleware.cors import CORSMiddleware
 from alter_db import ensure_order_columns
 from database import engine, Base
@@ -37,7 +40,20 @@ app.include_router(blender_routes.router)
 
 from storage import GENERATED, UPLOADS
 
-app.mount("/generated", StaticFiles(directory=GENERATED), name="generated")
+@app.get("/health")
+def health():
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
+@app.get("/generated/{filename}")
+def preview(filename: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+[.]glb", filename) or not (GENERATED / filename).is_file():
+        raise HTTPException(404)
+    return FileResponse(GENERATED / filename, media_type="model/gltf-binary")
+
+
 app.mount("/uploads", StaticFiles(directory=UPLOADS), name="uploads")
 
 @app.get("/")

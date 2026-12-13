@@ -106,6 +106,7 @@ class OrderItem(Base):
     quantity = Column(Integer, default=1)
     configuration = Column(JSON, nullable=True)
     
+    unit_price = Column(Float, nullable=True)
     order = relationship("Order", back_populates="items")
     product = relationship("Product", back_populates="order_items")
 

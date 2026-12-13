@@ -1,8 +1,11 @@
+from fastapi.responses import FileResponse
+from xml.sax.saxutils import escape
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Literal
 from pydantic import BaseModel
 import models, schemas
+from storage import GENERATED
 from utils.catalog import available_product, check_stock
 from database import get_db
 from utils.auth import get_current_user, get_current_admin
@@ -52,6 +55,7 @@ def create_order(order_req: schemas.OrderCreate, db: Session = Depends(get_db), 
             order_id=new_order.id,
             product_id=item.product_id,
             quantity=item.quantity,
+            unit_price=item.product.base_price,
             configuration=item.configuration
         )
         db.add(order_item)
@@ -87,6 +91,7 @@ def create_custom_order(
         order_id=new_order.id,
         product_id=product.id,
         quantity=1,
+        unit_price=new_order.total_price,
         configuration={"type": "custom_kit", "slots": request.slots, "display_slots": request.display_slots}
     )
     db.add(order_item)
@@ -176,8 +181,8 @@ def create_custom_order(
     from datetime import timezone
     date_str = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
     elements.append(Paragraph(f"<b>Date:</b> {date_str} UTC", styles['Normal']))
-    elements.append(Paragraph(f"<b>Client:</b> {current_user.name} ({current_user.email})", styles['Normal']))
-    elements.append(Paragraph(f"<b>Product:</b> {product.name}", styles['Normal']))
+    elements.append(Paragraph(f"<b>Client:</b> {escape(current_user.name)} ({escape(current_user.email)})", styles['Normal']))
+    elements.append(Paragraph(f"<b>Product:</b> {escape(product.name)}", styles['Normal']))
     elements.append(Paragraph(f"<b>Estimated Total:</b> ${new_order.total_price:.2f}", styles['Normal']))
     elements.append(Spacer(1, 25))
     
@@ -219,7 +224,7 @@ def create_custom_order(
             
         filtered_entries = []
         if request.display_slots and len(request.display_slots) > 0:
-            filtered_entries = [f"<b>{k}</b>: {v}" for k, v in params.items()]
+            filtered_entries = [f"<b>{escape(k)}</b>: {escape(str(v))}" for k, v in params.items()]
         else:
             if schema and "inputs" in schema:
                 for input_def in schema["inputs"]:
@@ -244,12 +249,12 @@ def create_custom_order(
                     else:
                         display_val = str(raw_val)
                         
-                    filtered_entries.append(f"<b>{input_def['name']}</b>: {display_val}")
+                    filtered_entries.append(f"<b>{escape(input_def['name'])}</b>: {escape(display_val)}")
             else:
                 filtered_params = {k: v for k, v in params.items() if "Smooth by Angle" not in k and "Boolean" not in k}
                 if not filtered_params:
                     filtered_params = params
-                filtered_entries = [f"<b>{k.split('::')[-1].replace('Socket_', 'Param ')}</b>: {v}" for k, v in filtered_params.items()]
+                filtered_entries = [f"<b>{escape(k.split('::')[-1].replace('Socket_', 'Param '))}</b>: {escape(str(v))}" for k, v in filtered_params.items()]
 
         if not filtered_entries:
             continue
@@ -257,7 +262,7 @@ def create_custom_order(
         hash_key = json.dumps(filtered_entries)
         if hash_key not in grouped_slots:
             grouped_slots[hash_key] = {"slots": [], "entries": filtered_entries}
-        grouped_slots[hash_key]["slots"].append(slot_name)
+        grouped_slots[hash_key]["slots"].append(escape(slot_name))
         
     for group in grouped_slots.values():
         slot_names = group["slots"]
@@ -324,6 +329,18 @@ def get_order(id: int, db: Session = Depends(get_db), current_user: models.User 
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     return order
+
+
+@router.get("/{id}/quote.pdf")
+def get_quote(order=Depends(get_order)):
+    config = order.items[0].configuration if order.items else None
+    url = (config or {}).get("pdf_url")
+    if isinstance(url, str) and url.startswith(f"/generated/quote_request_{order.id}_"):
+        filename = os.path.basename(url)
+        path = GENERATED / filename
+        if url == "/generated/" + filename and filename.endswith(".pdf") and path.is_file():
+            return FileResponse(path, media_type="application/pdf", headers={"Cache-Control": "private, no-store"})
+    raise HTTPException(404, "Quote PDF unavailable")
 
 
 @router.put("/{id}/status", response_model=schemas.OrderResponse)

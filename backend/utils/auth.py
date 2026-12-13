@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 SECRET_KEY = os.getenv("JWT_SECRET")
-if not SECRET_KEY:
+if not SECRET_KEY or SECRET_KEY == "replace-with-a-random-secret-before-running":
     raise ValueError("JWT_SECRET is missing in environment variables.")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days

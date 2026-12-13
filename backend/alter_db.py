@@ -13,6 +13,12 @@ def ensure_order_columns(engine):
             if column not in existing:
                 connection.exec_driver_sql(f"ALTER TABLE orders ADD COLUMN {guard}{column} VARCHAR")
 
+        inspector = inspect(connection)
+        if inspector.has_table("order_items") and "unit_price" not in {
+            column["name"] for column in inspector.get_columns("order_items")
+        }:
+            connection.exec_driver_sql(f"ALTER TABLE order_items ADD COLUMN {guard}unit_price FLOAT")
+
 
 if __name__ == "__main__":
     from database import engine

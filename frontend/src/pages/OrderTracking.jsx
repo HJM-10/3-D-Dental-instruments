@@ -16,6 +16,7 @@ const OrderDetails = ({ id }) => {
   const { user } = useContext(AuthContext);
   const toast = useToast();
   
+  const [quoteUrl, setQuoteUrl] = useState(null);
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requotePrice, setRequotePrice] = useState('');
@@ -87,6 +88,23 @@ const OrderDetails = ({ id }) => {
       setProcessing(false);
     }
   };
+
+  const hasQuote = Boolean(order?.items?.[0]?.configuration?.pdf_url);
+  useEffect(() => {
+    if (!hasQuote) return;
+    let active = true;
+    let url;
+    api.get(`/orders/${id}/quote.pdf`, { responseType: 'blob' }).then(({ data }) => {
+      if (active) {
+        url = URL.createObjectURL(data);
+        setQuoteUrl(url);
+      }
+    }).catch(error => console.error('Quote unavailable', error.message));
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [hasQuote, id]);
 
   if (loading) {
     return <div className="animate-fade-in" style={{ padding: '2rem' }}>Loading order details...</div>;
@@ -228,11 +246,11 @@ const OrderDetails = ({ id }) => {
             </div>
           )}
 
-          {order.items?.[0]?.configuration?.pdf_url && (
+          {quoteUrl && (
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
               <span style={{ color: 'var(--text-muted)' }}>Quote Document</span>
               <a 
-                href={`${api.defaults.baseURL}${order.items[0].configuration.pdf_url}`}
+                href={quoteUrl}
                 target="_blank" 
                 rel="noreferrer"
                 style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-color)', textDecoration: 'none' }}
@@ -328,21 +346,21 @@ const OrderDetails = ({ id }) => {
         </div>
       </div>
 
-      {order.items?.[0]?.configuration?.pdf_url && (
+      {quoteUrl && (
         <div className="card" style={{ marginTop: '2rem', overflow: 'visible' }}>
           <h3 style={{ marginBottom: '1rem' }}>Quote Document Viewer</h3>
           <object 
-            data={`${api.defaults.baseURL}${order.items[0].configuration.pdf_url}`}
+            data={quoteUrl}
             type="application/pdf"
             style={{ width: '100%', height: '600px', border: '1px solid var(--border-color)', borderRadius: '0.5rem' }} 
             title="Quote PDF Viewer"
           >
             <embed 
-              src={`${api.defaults.baseURL}${order.items[0].configuration.pdf_url}`}
+              src={quoteUrl}
               type="application/pdf"
               style={{ width: '100%', height: '600px', border: 'none', borderRadius: '0.5rem' }}
             />
-            <p>Your browser does not support PDFs. <a href={`${api.defaults.baseURL}${order.items[0].configuration.pdf_url}`} target="_blank" rel="noreferrer">Download the PDF</a>.</p>
+            <p>Your browser does not support PDFs. <a href={quoteUrl} target="_blank" rel="noreferrer">Download the PDF</a>.</p>
           </object>
         </div>
       )}

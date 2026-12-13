@@ -1,0 +1,39 @@
+name: Verify Linux release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: integration
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate configuration and build
+        run: |
+          JWT_SECRET=integration docker compose config --quiet
+          docker build -t dnf-check .
+      - name: Check workflows and sample Blender export
+        run: |
+          docker run --rm -v "$PWD/backend/tests:/app/backend/tests:ro" -v "$PWD/templates:/app/templates:ro" dnf-check sh -ec '
+            python -m unittest discover -s tests -p test_workflows.py
+            python -m tests.http_smoke
+            python -m tests.blender_smoke'
+      - name: Verify PostgreSQL and frontend routing
+        run: |
+          docker run -d --name dnf-test --network host -e JWT_SECRET=integration -e DATABASE_URL=postgresql://postgres:integration@127.0.0.1/postgres dnf-check
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8000/api/health
+          curl -fsS http://localhost:8000/orders/1 | grep 'id="root"'
+          docker logs dnf-test

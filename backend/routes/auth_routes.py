@@ -7,50 +7,23 @@ from utils.auth import verify_password, get_password_hash, create_access_token, 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-import urllib.request
-import json
-
-def get_ip_location(ip: str):
-    if not ip or ip in ("127.0.0.1", "localhost", "::1"):
-        return None
-    try:
-        url = f"http://ip-api.com/json/{ip}"
-        with urllib.request.urlopen(url, timeout=3) as response:
-            data = json.loads(response.read().decode())
-            if data.get("status") == "success":
-                return data.get("country")
-    except:
-        pass
-    return None
-
 @router.post("/signup", response_model=schemas.UserResponse)
 def signup(user: schemas.UserCreate, request: Request, db: Session = Depends(get_db)):
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     
-    # First user owns the platform. Later role changes are controlled by the super admin.
-    is_first_user = db.query(models.User).count() == 0
-    role = "super_admin" if is_first_user else "user"
-    is_approved = True if is_first_user else False
-    
-    raw_ip = request.client.host if request.client else None
-    ip_address = raw_ip
-    if raw_ip:
-        location = get_ip_location(raw_ip)
-        if location:
-            ip_address = f"{raw_ip} ({location})"
-    
+    ip_address = request.client.host if request.client else None
     hashed_password = get_password_hash(user.password)
     new_user = models.User(
         name=user.name, 
         email=user.email, 
         password=hashed_password, 
-        role=role,
+        role="user",
         business=user.business,
         country=user.country,
         phone_number=user.phone_number,
-        is_approved=is_approved,
+        is_approved=False,
         ip_address=ip_address
     )
     db.add(new_user)

@@ -14,7 +14,7 @@ with patch.dict(os.environ, DATABASE_URL="sqlite://", JWT_SECRET="workflow-tests
     import schemas
     from alter_db import ensure_order_columns
     from database import Base
-    from routes import blender_routes, cart_routes, order_routes, product_routes
+    from routes import analytics_routes, blender_routes, cart_routes, order_routes, product_routes
 
 
 class Workflows(unittest.TestCase):
@@ -85,6 +85,13 @@ class Workflows(unittest.TestCase):
         order = order_routes.create_order(request, self.db, self.user)
         self.assertEqual(schemas.OrderResponse.model_validate(order).total_price, 12)
         self.assertEqual(order.shipping_carrier, "UPS")
+        self.assertEqual(analytics_routes.get_dashboard_metrics(self.db, self.admin)["total_revenue"], 0)
+        order.status = "approved"
+        self.product.base_price = 100
+        self.db.commit()
+        metrics = analytics_routes.get_dashboard_metrics(self.db, self.admin)
+        self.assertEqual(metrics["total_revenue"], 12)
+        self.assertEqual(metrics["top_selling_products"][0]["revenue"], 12)
         self.assertEqual(self.db.query(models.CartItem).count(), 0)
         self.assertEqual(order_routes.get_order(order.id, self.db, self.admin), order)
         other = models.User(id=99, role="user")
@@ -111,6 +118,22 @@ class Workflows(unittest.TestCase):
         self.assertEqual((order.status, order.total_price), ("approved", 8))
         with self.assertRaises(HTTPException):
             order_routes.review_order(order.id, review, self.db, self.admin)
+
+    def test_bad_upload_preserves_schema(self):
+        import io
+        from fastapi import UploadFile
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            blender_routes.atomic_json(path / "schema.json", {"inputs": ["previous"]})
+            with patch.object(blender_routes, "invoke", side_effect=HTTPException(422)):
+                with self.assertRaises(HTTPException):
+                    blender_routes.upload_template(UploadFile(io.BytesIO(b"bad"), filename="model.blend"), path)
+            self.assertEqual(blender_routes.schema_for(path)["inputs"], ["previous"])
+
+    def test_reject_bad_parameters(self):
+        for kind, val in [("integer", 1.1), ("boolean", 1), ("vector", [1]), ("float", 12)]:
+            with self.subTest(kind=kind), self.assertRaises(HTTPException):
+                blender_routes.validate({"type": kind, "name": "Test", "maximum": 10}, val)
 
     def test_failed_pdf_does_not_commit_order(self):
         with patch("reportlab.platypus.SimpleDocTemplate.build", side_effect=OSError):

@@ -5,7 +5,6 @@ import models, schemas
 from database import get_db
 from utils.auth import optional_user, get_current_admin
 from utils.catalog import visible_products, available_product
-import os
 import uuid
 import shutil
 from storage import UPLOADS
@@ -14,16 +13,23 @@ router = APIRouter(prefix="/products", tags=["products"])
 
 @router.post("/upload-image")
 def upload_image(file: UploadFile = File(...), current_user: models.User = Depends(get_current_admin)):
-    UPLOADS_DIR = UPLOADS
-    
-    file_extension = os.path.splitext(file.filename)[1]
-    new_filename = f"{uuid.uuid4()}{file_extension}"
-    file_path = os.path.join(UPLOADS_DIR, new_filename)
-    
-    with open(file_path, "wb") as buffer:
+    from PIL import Image, UnidentifiedImageError
+
+    if file.size and file.size > 10 * 1024 * 1024:
+        raise HTTPException(413, "Image exceeds 10 MiB.")
+    try:
+        with Image.open(file.file) as image:
+            extension = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}.get(image.format)
+            if not extension or image.width * image.height > 24000000:
+                raise HTTPException(422, "Use JPEG, PNG or WebP up to 24 megapixels.")
+            image.verify()
+        file.file.seek(0)
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise HTTPException(422, "Invalid image.") from exc
+    filename = uuid.uuid4().hex + extension
+    with (UPLOADS / filename).open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-        
-    return {"url": f"/uploads/{new_filename}"}
+    return {"url": f"/uploads/{filename}"}
 
 
 @router.get("/", response_model=List[schemas.ProductResponse])
