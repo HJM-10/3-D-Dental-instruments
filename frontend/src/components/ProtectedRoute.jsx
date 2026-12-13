@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -50,6 +50,14 @@ const ProtectedRoute = ({ adminOnly = false, superAdminOnly = false }) => {
   const isAdminRole    = user?.role === 'admin' || user?.role === 'super_admin';
   const isSuperAdmin   = user?.role === 'super_admin';
 
+  const denied = superAdminOnly && !isSuperAdmin ? 'Super Admin' :
+    adminOnly && !isAdminRole ? 'Admin' : null;
+  useEffect(() => {
+    if (!loading && user && denied) {
+      toast.error('Access Denied', `${denied} privileges are required to view this page.`);
+    }
+  }, [loading, user, denied, toast]);
+
   if (loading) return <AuthSkeleton />;
 
   // Not authenticated — redirect to login, preserve intended destination
@@ -63,14 +71,7 @@ const ProtectedRoute = ({ adminOnly = false, superAdminOnly = false }) => {
     );
   }
 
-  // Role checks — redirect with toast notification
-  if (superAdminOnly && !isSuperAdmin) {
-    toast.error('Access Denied', 'Super Admin privileges are required to view this page.');
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  if (adminOnly && !isAdminRole) {
-    toast.error('Access Denied', 'Admin privileges are required to view this page.');
+  if (denied) {
     return <Navigate to="/dashboard" replace />;
   }
 

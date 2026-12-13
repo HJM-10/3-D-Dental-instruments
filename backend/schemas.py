@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
 
@@ -60,8 +60,8 @@ class ProductCreate(BaseModel):
     name: str
     sku: Optional[str] = None
     description: Optional[str] = None
-    base_price: float
-    stock_amount: int = 0
+    base_price: float = Field(ge=0, allow_inf_nan=False)
+    stock_amount: int = Field(default=0, ge=0)
     category_id: Optional[int] = None
     configurable: bool = False
     configurations: Optional[List[ProductConfigCreate]] = []
@@ -72,8 +72,8 @@ class ProductUpdate(BaseModel):
     name: Optional[str] = None
     sku: Optional[str] = None
     description: Optional[str] = None
-    base_price: Optional[float] = None
-    stock_amount: Optional[int] = None
+    base_price: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    stock_amount: Optional[int] = Field(default=None, ge=0)
     category_id: Optional[int] = None
     configurable: Optional[bool] = None
     images: Optional[List[str]] = None
@@ -98,7 +98,7 @@ class ProductResponse(BaseModel):
 # Cart Schemas
 class CartItemCreate(BaseModel):
     product_id: int
-    quantity: int = 1
+    quantity: int = Field(default=1, gt=0)
     configuration: Optional[Dict[str, Any]] = None
 
 class CartItemResponse(BaseModel):
@@ -128,12 +128,12 @@ class OrderCreate(BaseModel):
 
 class OrderReview(BaseModel):
     action: str # "approve", "deny", "requote"
-    new_price: Optional[float] = None
+    new_price: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
 
 class CustomOrderCreate(BaseModel):
     product_id: int
-    slots: Dict[str, Any]
-    display_slots: Optional[Dict[str, Any]] = None
+    slots: Dict[str, Dict[str, Any]] = Field(min_length=1)
+    display_slots: Optional[Dict[str, Dict[str, Any]]] = None
 
 class OrderItemResponse(BaseModel):
     id: int

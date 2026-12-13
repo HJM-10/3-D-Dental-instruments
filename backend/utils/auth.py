@@ -21,6 +21,7 @@ ADMIN_ROLES = {"admin", "super_admin"}
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
+optional_bearer = OAuth2PasswordBearer(tokenUrl="auth/login", auto_error=False)
 
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
@@ -60,6 +61,10 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
             detail="Account pending admin approval"
         )
     return user
+
+def optional_user(token: Optional[str] = Depends(optional_bearer), db: Session = Depends(get_db)):
+    return get_current_user(token, db) if token else None
+
 
 def get_current_admin(current_user: models.User = Depends(get_current_user)):
     if current_user.role not in ADMIN_ROLES:

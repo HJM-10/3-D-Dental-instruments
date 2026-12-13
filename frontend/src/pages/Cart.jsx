@@ -1,10 +1,10 @@
-import React, { useContext, useState, useEffect } from 'react';
+import { useContext, useState, useEffect } from 'react';
 import { CartContext } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, ShoppingCart, CreditCard, CheckCircle, Copy, Mail, FileText, Target } from 'lucide-react';
+import { Trash2, ShoppingCart, CreditCard, Copy, Mail, FileText, Target } from 'lucide-react';
 import OrderConfigurationDisplay from '../components/OrderConfigurationDisplay';
 
 const SHIPPING_CARRIERS = ['DHL', 'FedEx', 'UPS', 'Post Office'];
@@ -24,19 +24,13 @@ const Cart = () => {
   const [adminCarts, setAdminCarts] = useState([]);
 
   useEffect(() => {
-    if (isAdminRole) {
-      fetchAdminCarts();
-    }
+    if (!isAdminRole) return;
+    let active = true;
+    api.get('/cart/all').then(({ data }) => {
+      if (active) setAdminCarts(data);
+    }).catch(error => console.error(error));
+    return () => { active = false; };
   }, [isAdminRole]);
-
-  const fetchAdminCarts = async () => {
-    try {
-      const res = await api.get('/cart/all');
-      setAdminCarts(res.data);
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   const handleCopyEmail = (email) => {
     navigator.clipboard.writeText(email);

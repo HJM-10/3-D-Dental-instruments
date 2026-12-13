@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: (import.meta.env?.VITE_API_URL || '').replace(/\/+$/, ''),
 });
 
 // Attach JWT to every request
@@ -16,10 +16,20 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status  = error.response?.status;
-    const message = error.response?.data?.detail || error.message || 'An unexpected error occurred.';
+    const data = error.response?.data;
+    // FastAPI validation details contain objects that React cannot render directly.
+    if (data?.detail && typeof data.detail !== 'string') {
+      error.validationDetail = data.detail;
+      const issues = Array.isArray(data.detail) ? data.detail : [data.detail];
+      data.detail = issues.map(issue => {
+        const field = issue?.loc?.slice(1).join('.');
+        return [field, issue?.msg].filter(Boolean).join(': ');
+      }).filter(Boolean).join(' · ') || 'Invalid request.';
+    }
+    const message = data?.detail || error.message || 'An unexpected error occurred.';
 
-    // 401/403 — token invalid/expired/forbidden: clear auth and redirect
-    if (error.response && (status === 401 || status === 403)) {
+    // A role restriction alone does not invalidate a session.
+    if (status === 401 || (status === 403 && message === 'Account pending admin approval')) {
       sessionStorage.removeItem('token');
       sessionStorage.removeItem('user');
       window.dispatchEvent(new Event('auth-error'));

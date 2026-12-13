@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 from typing import List
 import models, schemas
 from database import get_db
-from utils.auth import get_current_user, get_current_admin
+from utils.auth import optional_user, get_current_admin
+from utils.catalog import visible_products, available_product
 import os
 import uuid
 import shutil
@@ -26,19 +27,16 @@ def upload_image(file: UploadFile = File(...), current_user: models.User = Depen
 
 
 @router.get("/", response_model=List[schemas.ProductResponse])
-def get_products(db: Session = Depends(get_db)):
-    return db.query(models.Product).all()
+def get_products(db: Session = Depends(get_db), current_user=Depends(optional_user)):
+    return visible_products(db, current_user).all()
 
 @router.get("/uncategorized", response_model=List[schemas.ProductResponse])
 def get_uncategorized_products(db: Session = Depends(get_db)):
     return db.query(models.Product).filter(models.Product.category_id == None).all()
 
 @router.get("/{id}", response_model=schemas.ProductResponse)
-def get_product(id: int, db: Session = Depends(get_db)):
-    product = db.query(models.Product).filter(models.Product.id == id).first()
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    return product
+def get_product(id: int, db: Session = Depends(get_db), current_user=Depends(optional_user)):
+    return available_product(db, current_user, id)
 
 @router.post("/", response_model=schemas.ProductResponse)
 def create_product(product: schemas.ProductCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_admin)):
@@ -54,8 +52,7 @@ def create_product(product: schemas.ProductCreate, db: Session = Depends(get_db)
         model_3d_url=product.model_3d_url
     )
     db.add(new_product)
-    db.commit()
-    db.refresh(new_product)
+    db.flush()
 
     if product.configurable and product.configurations:
         for config in product.configurations:
@@ -66,8 +63,8 @@ def create_product(product: schemas.ProductCreate, db: Session = Depends(get_db)
                 options=config.options
             )
             db.add(new_config)
-        db.commit()
-        db.refresh(new_product)
+    db.commit()
+    db.refresh(new_product)
         
     return new_product
 
@@ -77,7 +74,10 @@ def update_product(id: int, product_update: schemas.ProductUpdate, db: Session =
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    update_data = product_update.dict(exclude_unset=True)
+    update_data = product_update.model_dump(exclude_unset=True)
+    for key in ("name", "base_price", "stock_amount", "configurable"):
+        if key in update_data and update_data[key] is None:
+            raise HTTPException(status_code=422, detail=f"{key} cannot be null")
     for key, value in update_data.items():
         setattr(product, key, value)
     

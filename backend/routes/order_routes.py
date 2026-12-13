@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Literal
 from pydantic import BaseModel
 import models, schemas
+from utils.catalog import available_product, check_stock
 from database import get_db
 from utils.auth import get_current_user, get_current_admin
 import os
@@ -14,7 +15,9 @@ from reportlab.pdfgen import canvas
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 class OrderStatusUpdate(BaseModel):
-    status: str
+    status: Literal["pending", "pending_approval", "approved", "under manufacturing",
+                    "under_manufacturing", "manufacturing", "shipped", "delivered",
+                    "denied", "cancelled"]
 
 @router.post("/create", response_model=schemas.OrderResponse)
 def create_order(order_req: schemas.OrderCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
@@ -23,8 +26,15 @@ def create_order(order_req: schemas.OrderCreate, db: Session = Depends(get_db), 
         raise HTTPException(status_code=400, detail="Cart is empty")
     
     total_price = 0
+    quantities = {}
     for item in cart.items:
-        total_price += item.product.base_price * item.quantity
+        if not item.quantity or item.quantity < 1:
+            raise HTTPException(status_code=409, detail="Remove invalid cart quantities before checkout")
+        quantities[item.product_id] = quantities.get(item.product_id, 0) + item.quantity
+    for product_id, quantity in quantities.items():
+        product = available_product(db, current_user, product_id)
+        check_stock(product, quantity)
+        total_price += product.base_price * quantity
         
     new_order = models.Order(
         user_id=current_user.id,
@@ -61,9 +71,7 @@ def create_custom_order(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
-    product = db.query(models.Product).filter(models.Product.id == request.product_id).first()
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+    product = available_product(db, current_user, request.product_id)
 
     new_order = models.Order(
         user_id=current_user.id,
@@ -73,8 +81,7 @@ def create_custom_order(
         contact_value=current_user.email
     )
     db.add(new_order)
-    db.commit()
-    db.refresh(new_order)
+    db.flush()
 
     order_item = models.OrderItem(
         order_id=new_order.id,
@@ -83,7 +90,6 @@ def create_custom_order(
         configuration={"type": "custom_kit", "slots": request.slots, "display_slots": request.display_slots}
     )
     db.add(order_item)
-    db.commit()
 
     # Generate PDF
     WORKSPACE_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -288,13 +294,15 @@ def create_custom_order(
     doc.build(elements, onFirstPage=draw_background, onLaterPages=draw_background)
 
     pdf_url = f"/generated/{pdf_filename}"
-    order_item.configuration["pdf_url"] = pdf_url
+    order_item.configuration = {**order_item.configuration, "pdf_url": pdf_url}
     
-    # Needs to be re-assigned because JSON cols in sqlalchemy sometimes don't detect in-place dict updates
-    db.execute(
-        models.OrderItem.__table__.update().where(models.OrderItem.id == order_item.id).values(configuration=order_item.configuration)
-    )
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if os.path.exists(pdf_path):
+            os.remove(pdf_path)
+        raise
     db.refresh(new_order)
 
     print(f"Notification: Custom quote requested. Order ID {new_order.id}. PDF generated at {pdf_url}")
@@ -306,6 +314,17 @@ def get_orders(db: Session = Depends(get_db), current_user: models.User = Depend
     if current_user.role in {"admin", "super_admin"}:
         return db.query(models.Order).all()
     return db.query(models.Order).filter(models.Order.user_id == current_user.id).all()
+
+@router.get("/{id}", response_model=schemas.OrderResponse)
+def get_order(id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    query = db.query(models.Order).filter(models.Order.id == id)
+    if current_user.role not in {"admin", "super_admin"}:
+        query = query.filter(models.Order.user_id == current_user.id)
+    order = query.first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
 
 @router.put("/{id}/status", response_model=schemas.OrderResponse)
 def update_order_status(id: int, status_update: OrderStatusUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_admin)):
@@ -324,6 +343,9 @@ def review_order(id: int, review: schemas.OrderReview, db: Session = Depends(get
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     
+    if order.status not in {"pending", "pending_approval", "pending_quote"}:
+        raise HTTPException(status_code=409, detail="Order is no longer awaiting review")
+
     if review.action == "approve":
         order.status = "approved"
     elif review.action == "deny":
@@ -346,7 +368,7 @@ def accept_requote(id: int, db: Session = Depends(get_db), current_user: models.
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
         
-    if order.status != "requoted" and order.status != "pending_quote":
+    if order.status != "requoted":
         raise HTTPException(status_code=400, detail="Order is not in a state to be accepted")
         
     order.status = "approved"

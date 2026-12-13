@@ -6,7 +6,7 @@ import BlenderViewer from './blender/BlenderViewer';
 import SlotOrderPanel from './blender/SlotOrderPanel';
 import { INSTRUMENT_OPTIONS } from './instrumentOptions';
 import { AuthContext } from '../context/AuthContext';
-import { useParams, useNavigate, Navigate } from 'react-router-dom';
+import { useParams, Navigate } from 'react-router-dom';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -38,12 +38,10 @@ class ErrorBoundary extends React.Component {
 
 export default function ProductCustomizer3D() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  return id ? <Customizer key={id} id={id} /> : <Navigate to="/categories" replace />;
+}
 
-  if (!id) {
-    return <Navigate to="/categories" replace />;
-  }
-
+function Customizer({ id }) {
   const { user } = useContext(AuthContext);
   const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
 
@@ -67,7 +65,7 @@ export default function ProductCustomizer3D() {
     }
   }, [schema]);
 
-  const API_BASE = import.meta.env.VITE_API_URL;
+  const API_BASE = api.defaults.baseURL;
 
   const handleAddToSlot = (params) => {
     if (!selectedSlot) return;
@@ -174,8 +172,8 @@ export default function ProductCustomizer3D() {
       const formData = new FormData();
       formData.append('file', file);
       try {
-        await api.post(`${API_BASE}/blender/models/${id}/template`, formData);
-        const res = await api.get(`${API_BASE}/blender/models/${id}/schema`);
+        await api.post(`/blender/models/${id}/template`, formData);
+        const res = await api.get(`/blender/models/${id}/schema`);
         setSchema(res.data);
       } catch (err) {
         setError(err.response?.data?.detail || 'Failed to upload and parse .blend template.');
@@ -191,7 +189,7 @@ export default function ProductCustomizer3D() {
 
   const pollJobStatus = async (jobId) => {
     try {
-      const res = await api.get(`${API_BASE}/blender/jobs/${jobId}`);
+      const res = await api.get(`/blender/jobs/${jobId}`);
       if (res.data.status === 'completed') {
         setModelUrl(`${API_BASE}${res.data.modelUrl}`);
         setIsGenerating(false);
@@ -203,7 +201,7 @@ export default function ProductCustomizer3D() {
       } else {
         setTimeout(() => pollJobStatus(jobId), 1500);
       }
-    } catch (err) {
+    } catch {
       setError('Error polling job status.');
       setIsGenerating(false);
     }
@@ -213,14 +211,14 @@ export default function ProductCustomizer3D() {
     setIsGenerating(true);
     setError('');
     try {
-      const res = await api.post(`${API_BASE}/blender/models/${id}/generate`, { parameters });
+      const res = await api.post(`/blender/models/${id}/generate`, { parameters });
       if (res.data.status === 'completed') {
         setModelUrl(`${API_BASE}${res.data.modelUrl}`);
         setIsGenerating(false);
       } else {
         pollJobStatus(res.data.jobId);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to initiate model generation.');
       setIsGenerating(false);
     }
@@ -230,7 +228,7 @@ export default function ProductCustomizer3D() {
     setSchema(prev => {
       const newSchema = typeof updaterOrNewSchema === 'function' ? updaterOrNewSchema(prev) : updaterOrNewSchema;
       if (newSchema.globalScale) setGlobalScale(newSchema.globalScale);
-      api.put(`${API_BASE}/blender/models/${id}/schema`, newSchema).catch(err => {
+      api.put(`/blender/models/${id}/schema`, newSchema).catch(err => {
         console.error('Failed to update schema', err);
       });
       return newSchema;
@@ -240,7 +238,7 @@ export default function ProductCustomizer3D() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const prodRes = await api.get(`${API_BASE}/products/${id}`);
+        const prodRes = await api.get(`/products/${id}`);
         if (prodRes.data.model_3d_url) {
           const url = prodRes.data.model_3d_url.startsWith('http')
             ? prodRes.data.model_3d_url
@@ -251,9 +249,9 @@ export default function ProductCustomizer3D() {
         console.error('Could not fetch product:', err);
       }
       try {
-        const res = await api.get(`${API_BASE}/blender/models/${id}/schema`);
+        const res = await api.get(`/blender/models/${id}/schema`);
         setSchema(res.data);
-      } catch (err) {
+      } catch {
         setSchema(null);
       }
     };

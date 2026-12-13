@@ -54,8 +54,7 @@ def signup(user: schemas.UserCreate, request: Request, db: Session = Depends(get
         ip_address=ip_address
     )
     db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    db.flush()
     
     # Auto-create cart for new user
     new_cart = models.Cart(user_id=new_user.id)

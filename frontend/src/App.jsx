@@ -16,8 +16,10 @@ import Analytics from './pages/Analytics';
 import OrderTracking from './pages/OrderTracking';
 import CustomCursor from './components/CustomCursor';
 import ApiErrorListener from './components/ApiErrorListener';
-import ProductCustomizer3D from './components/ProductCustomizer3D';
+import { lazy, Suspense } from 'react';
 import CustomerOrders from './components/customer/CustomerOrders';
+
+const ProductCustomizer3D = lazy(() => import('./components/ProductCustomizer3D'));
 
 function NotFound() {
   return (
@@ -58,7 +60,11 @@ function App() {
                 <Route path="/settings"     element={<Settings />} />
                 {/* /customize always requires a product ID — bare path redirects to catalog */}
                 <Route path="/customize" element={<Navigate to="/categories" replace />} />
-                <Route path="/customize/:id" element={<ProductCustomizer3D />} />
+                <Route path="/customize/:id" element={
+                  <Suspense fallback={<p role="status">Loading customizer...</p>}>
+                    <ProductCustomizer3D />
+                  </Suspense>
+                } />
                 <Route path="*"             element={<NotFound />} />
               </Route>
 

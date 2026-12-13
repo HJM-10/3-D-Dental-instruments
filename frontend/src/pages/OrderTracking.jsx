@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -8,6 +8,10 @@ import OrderConfigurationDisplay from '../components/OrderConfigurationDisplay';
 
 const OrderTracking = () => {
   const { id } = useParams();
+  return <OrderDetails key={id} id={id} />;
+};
+
+const OrderDetails = ({ id }) => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const toast = useToast();
@@ -20,28 +24,20 @@ const OrderTracking = () => {
   
   const isAdminRole = user?.role === 'admin' || user?.role === 'super_admin';
 
-  const fetchOrder = async () => {
-    try {
-      const res = await api.get('/orders/');
-      const foundOrder = res.data.find(o => o.id === parseInt(id));
-      if (foundOrder) {
-        setOrder(foundOrder);
-        setRequotePrice(foundOrder.total_price);
-      } else {
-        toast.error('Not Found', 'Order not found.');
-        navigate('/orders');
-      }
-    } catch (e) {
-      console.error(e);
-      toast.error('Error', 'Failed to load order.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchOrder();
-  }, [id]);
+    let active = true;
+    api.get(`/orders/${id}`).then(({ data }) => {
+      if (!active) return;
+      setOrder(data);
+      setRequotePrice(data.total_price);
+    }).catch(error => {
+      if (!active) return;
+      if (error.response?.status === 404) navigate('/orders', { replace: true });
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [id, navigate]);
 
   const handleAdminReview = async (action) => {
     if (action === 'requote' && (!requotePrice || isNaN(requotePrice))) {
@@ -54,9 +50,9 @@ const OrderTracking = () => {
 
     setProcessing(true);
     try {
-      await api.put(`/orders/${order.id}/review`, payload);
+      const { data } = await api.put(`/orders/${order.id}/review`, payload);
       toast.success('Success', `Order ${action}d successfully.`);
-      fetchOrder();
+      setOrder(data);
       setIsRequoting(false);
     } catch (e) {
       toast.error('Error', e.response?.data?.detail || 'Action failed.');
@@ -68,9 +64,9 @@ const OrderTracking = () => {
   const handleClientAcceptRequote = async () => {
     setProcessing(true);
     try {
-      await api.put(`/orders/${order.id}/accept-requote`);
+      const { data } = await api.put(`/orders/${order.id}/accept-requote`);
       toast.success('Accepted', 'You have accepted the new quote. The order is now approved.');
-      fetchOrder();
+      setOrder(data);
     } catch (e) {
       toast.error('Error', e.response?.data?.detail || 'Acceptance failed.');
     } finally {
@@ -82,9 +78,9 @@ const OrderTracking = () => {
     if (!isAdminRole) return;
     setProcessing(true);
     try {
-      await api.put(`/orders/${order.id}/status`, { status: newStatus });
+      const { data } = await api.put(`/orders/${order.id}/status`, { status: newStatus });
       toast.success('Status Updated', `Order status changed to ${newStatus}.`);
-      fetchOrder();
+      setOrder(data);
     } catch (e) {
       toast.error('Error', e.response?.data?.detail || 'Update failed.');
     } finally {
@@ -96,7 +92,7 @@ const OrderTracking = () => {
     return <div className="animate-fade-in" style={{ padding: '2rem' }}>Loading order details...</div>;
   }
 
-  if (!order) return null;
+  if (!order) return <p role="alert">Unable to load this order. <button onClick={() => navigate('/orders')}>Back to orders</button></p>;
 
   const STAGES = [
     { id: 'pending_approval', label: 'Pending Approval', icon: Clock },
@@ -236,7 +232,7 @@ const OrderTracking = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
               <span style={{ color: 'var(--text-muted)' }}>Quote Document</span>
               <a 
-                href={`${import.meta.env.VITE_API_URL}${order.items[0].configuration.pdf_url}`} 
+                href={`${api.defaults.baseURL}${order.items[0].configuration.pdf_url}`}
                 target="_blank" 
                 rel="noreferrer"
                 style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-color)', textDecoration: 'none' }}
@@ -336,17 +332,17 @@ const OrderTracking = () => {
         <div className="card" style={{ marginTop: '2rem', overflow: 'visible' }}>
           <h3 style={{ marginBottom: '1rem' }}>Quote Document Viewer</h3>
           <object 
-            data={`${import.meta.env.VITE_API_URL}${order.items[0].configuration.pdf_url}`} 
+            data={`${api.defaults.baseURL}${order.items[0].configuration.pdf_url}`}
             type="application/pdf"
             style={{ width: '100%', height: '600px', border: '1px solid var(--border-color)', borderRadius: '0.5rem' }} 
             title="Quote PDF Viewer"
           >
             <embed 
-              src={`${import.meta.env.VITE_API_URL}${order.items[0].configuration.pdf_url}`} 
+              src={`${api.defaults.baseURL}${order.items[0].configuration.pdf_url}`}
               type="application/pdf"
               style={{ width: '100%', height: '600px', border: 'none', borderRadius: '0.5rem' }}
             />
-            <p>Your browser does not support PDFs. <a href={`${import.meta.env.VITE_API_URL}${order.items[0].configuration.pdf_url}`} target="_blank" rel="noreferrer">Download the PDF</a>.</p>
+            <p>Your browser does not support PDFs. <a href={`${api.defaults.baseURL}${order.items[0].configuration.pdf_url}`} target="_blank" rel="noreferrer">Download the PDF</a>.</p>
           </object>
         </div>
       )}

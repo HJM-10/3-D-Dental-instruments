@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 import models, schemas
+from utils.catalog import available_product, check_stock
 from database import get_db
 from utils.auth import get_current_user, get_current_admin
 
@@ -32,9 +33,9 @@ def add_to_cart(item: schemas.CartItemCreate, db: Session = Depends(get_db), cur
         db.commit()
         db.refresh(cart)
     
-    product = db.query(models.Product).filter(models.Product.id == item.product_id).first()
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+    product = available_product(db, current_user, item.product_id)
+    existing = sum(row.quantity for row in cart.items if row.product_id == product.id)
+    check_stock(product, existing + item.quantity)
 
     cart_item = models.CartItem(
         cart_id=cart.id,
