@@ -48,6 +48,7 @@ function Customizer({ id }) {
   const [modelUrl, setModelUrl] = useState(null);
   const [schema, setSchema] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [previewParameters, setPreviewParameters] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState('');
   const globalScale = schema?.globalScale ?? 1;
@@ -156,6 +157,10 @@ function Customizer({ id }) {
       try {
         await api.post(`/blender/models/${id}/template`, formData);
         setModelUrl(null);
+        setPreviewParameters(null);
+        setFilledSlots({});
+        setSlotUrls({});
+        setSelectedSlot(null);
         const res = await api.get(`/blender/models/${id}/schema`);
         setLightingIntensity(res.data.defaultLightingIntensity ?? 1);
         setSchema(res.data);
@@ -193,6 +198,7 @@ function Customizer({ id }) {
       if (ticket !== generation.current) return;
       if (data.status !== 'completed') throw new Error(data.error || 'Model generation failed.');
       setModelUrl(`${API_BASE}${data.modelUrl}`);
+      setPreviewParameters(parameters);
     } catch (err) {
       if (ticket === generation.current) setError(err.response?.data?.detail || err.message);
     } finally {
@@ -374,6 +380,7 @@ function Customizer({ id }) {
             ) : (
               <BlenderControls key={schema.template || id}
                 schema={schema}
+                previewParameters={previewParameters}
                 onGenerate={handleGenerate}
                 isLoading={isGenerating}
                 isAdmin={isAdminRole}

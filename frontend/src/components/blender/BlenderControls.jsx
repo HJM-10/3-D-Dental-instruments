@@ -175,6 +175,7 @@ function SceneSetupPanel({ schema, onSchemaUpdate }) {
 export default function BlenderControls({
   schema,
   onGenerate,
+  previewParameters,
   isLoading,
   isAdmin,
   onSchemaUpdate,
@@ -245,6 +246,7 @@ export default function BlenderControls({
   // The "Add to Slot" button is always available for non-admin users as long as
   // a schema exists. Visibility of individual inputs is independent of kit ordering.
   const hasSlotConfig = !isAdmin;
+  const previewCurrent = JSON.stringify(params) === JSON.stringify(previewParameters);
 
 
   const hasVisibleInputs = Object.keys(groups).length > 0;
@@ -360,7 +362,7 @@ export default function BlenderControls({
                   };
 
                   return (
-                    <div key={input.id} style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: isAdmin && input.hidden ? 'var(--glass-bg-subtle)' : 'transparent', padding: isAdmin && input.hidden ? '10px' : '0', borderRadius: '8px', border: isAdmin && input.hidden ? '1px dashed var(--glass-border-subtle)' : 'none' }}>
+                    <div data-input-id={input.id} key={input.id} style={{ display: 'flex', flexDirection: 'column', gap: '5px', background: isAdmin && input.hidden ? 'var(--glass-bg-subtle)' : 'transparent', padding: isAdmin && input.hidden ? '10px' : '0', borderRadius: '8px', border: isAdmin && input.hidden ? '1px dashed var(--glass-border-subtle)' : 'none' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <label style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>
                           {input.name}
@@ -528,12 +530,12 @@ export default function BlenderControls({
                 onAddToSlot({ ...params, ...Object.fromEntries(Object.entries(instrumentOptions).filter(([, value]) => value)) });
               }
             }}
-            disabled={!selectedSlot || isLoading}
+            disabled={!selectedSlot || isLoading || !previewCurrent}
             className={selectedSlot ? "btn btn-success" : "btn btn-secondary"}
             style={{ width: '100%', padding: '11px', display: 'flex', justifyContent: 'center' }}
           >
             <Package size={16} />
-            {selectedSlot ? `Add to ${selectedSlot} →` : 'Select a slot below first'}
+            {!previewCurrent ? 'Preview changes before adding' : selectedSlot ? `Add to ${selectedSlot} →` : 'Select a slot below first'}
           </button>
         )}
       </div>

@@ -37,3 +37,11 @@ jobs:
           curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8000/api/health
           curl -fsS http://localhost:8000/orders/1 | grep 'id="root"'
           docker logs dnf-test
+      - name: Verify admin upload and customer preview in Chrome
+        env:
+          DNF_CI_BROWSER: "1"
+        run: |
+          docker exec dnf-test python -c 'from create_admin import SessionLocal, create_owner; create_owner(SessionLocal(), "owner@example.com", "demo-integration-123")'
+          python -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install playwright==1.55.0
+          "$RUNNER_TEMP/browser/bin/python" backend/tests/browser_smoke.py
