@@ -40,6 +40,27 @@ The image expects fresh storage or restored data. It excludes repository samples
 
 For separate services use `uvicorn main:app --host 0.0.0.0 --port 8000` in backend, install Blender there, set the frontend build variable VITE_API_URL to the external API address, and configure SPA fallback on the web host. The combined Docker image uses `server:app` and builds VITE_API_URL as /api.
 
+## Separate LiteCI/CD backend with Blender
+
+If the frontend already calls endpoints such as /auth/login and /blender/jobs directly, keep the current API prefix. Use a Docker build with repository root context, root Dockerfile and build target **backend**. A Python-only build installing requirements.txt does not install Blender. The equivalent build command is:
+
+```sh
+docker build --target backend -t dnf-backend .
+```
+
+Use the target's default command (`uvicorn main:app --host 0.0.0.0 --port 8000`), port 8000 and health path /health. The final default target remains the combined app with /api/health. If the platform has no target option, build the combined image and override its start command and health path with the backend values.
+
+Keep existing database and JWT settings. Before redeploying, back up and persist the existing templates, uploads, generated files and any local database. Set DNF_DATA_DIR to the restored storage root. Do not mount over /opt/blender or /app/blender. Set BLENDER_PATH to /opt/blender/blender. Run these checks inside the **backend container** as the service user:
+
+```sh
+printf 'BLENDER_PATH=%s\n' "$BLENDER_PATH"
+command -v blender || true
+/opt/blender/blender --background --factory-startup --disable-autoexec --version
+test -r /app/blender/generate_model.py && test -r /app/blender/inspect_template.py && echo "Scripts available"
+```
+
+If the version check succeeds on the current service, setting BLENDER_PATH and restarting may be sufficient. If the file is missing, rebuild with the Blender-enabled Dockerfile. An environment variable alone cannot install the executable. After redeploying, change an exposed value and generate a fresh preview. A successful GET on a job only confirms that its status was retrieved.
+
 ## Acceptance and rollback
 
 Check /api/health, /api/openapi.json, direct page refresh, login, product photos, an actual template upload, a changed preview, quote PDF access and persistence after restarting. Health checks verify database connectivity. They do not run Blender. Check disk space and logs during a representative export. Review obsolete job records, inactive template versions and cached GLBs before cleanup. Preserve quote PDFs.

@@ -25,6 +25,11 @@ jobs:
         run: |
           JWT_SECRET=integration docker compose config --quiet
           docker build -t dnf-check .
+          docker build --target backend -t dnf-backend .
+          docker run --rm -e BLENDER_PATH=/missing/blender -v "$PWD/backend/tests:/app/backend/tests:ro" -v "$PWD/templates:/app/templates:ro" dnf-backend python -m tests.blender_smoke
+          docker run -d --name split-api -p 127.0.0.1:8001:8000 -e DATABASE_URL=sqlite:////data/test.db -e JWT_SECRET=integration dnf-backend
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8001/health
+          docker stop split-api
       - name: Check workflows and sample Blender export
         run: |
           docker run --rm -v "$PWD/backend/tests:/app/backend/tests:ro" -v "$PWD/templates:/app/templates:ro" dnf-check sh -ec '

@@ -1,3 +1,4 @@
+import errno
 import os
 import tempfile
 import unittest
@@ -15,6 +16,30 @@ with patch.dict(os.environ, DATABASE_URL="sqlite://", JWT_SECRET="workflow-tests
     from alter_db import ensure_order_columns
     from database import Base
     from routes import analytics_routes, blender_routes, cart_routes, order_routes, product_routes
+
+
+class BlenderLaunch(unittest.TestCase):
+    def test_quoted_executable_path(self):
+        with patch.dict(os.environ, BLENDER_PATH=' "/custom path/blender" '), \
+                patch.object(blender_routes.shutil, "which", return_value="/custom path/blender") as which:
+            self.assertEqual(blender_routes.executable(), "/custom path/blender")
+            which.assert_called_once_with("/custom path/blender")
+
+    def test_stale_path_uses_packaged_blender(self):
+        with patch.dict(os.environ, BLENDER_PATH="/missing/blender"), \
+                patch.object(blender_routes.shutil, "which", side_effect=[None, "/opt/blender/blender"]) as which, \
+                patch.object(blender_routes.os, "name", "posix"), self.assertLogs(level="WARNING"):
+            self.assertEqual(blender_routes.executable(), "/opt/blender/blender")
+            which.assert_called_with("/opt/blender/blender")
+
+    def test_launch_diagnostics(self):
+        for code, message in [(errno.ENOENT, "missing"), (errno.EACCES, "denied"), (errno.ENOEXEC, "incompatible")]:
+            with self.subTest(code=code), self.assertLogs(level="ERROR"), \
+                    patch.object(blender_routes.subprocess, "run", side_effect=OSError(code, "test")), \
+                    self.assertRaises(HTTPException) as error:
+                blender_routes.invoke("sample.blend", "inspect_template.py")
+            self.assertEqual(error.exception.status_code, 503)
+            self.assertIn(message, error.exception.detail)
 
 
 class Workflows(unittest.TestCase):

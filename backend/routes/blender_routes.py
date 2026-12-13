@@ -1,3 +1,4 @@
+import errno
 import hashlib
 import json
 import logging
@@ -26,12 +27,20 @@ publish_lock = threading.Lock()
 
 
 def executable():
-    if explicit := os.getenv("BLENDER_PATH"):
-        return explicit
-    if found := shutil.which("blender"):
-        return found
-    parent = Path(os.getenv("ProgramFiles", "C:/Program Files")) / "Blender Foundation"
-    return str(next(iter(sorted(parent.glob("Blender */blender.exe"), reverse=True)), "blender"))
+    explicit = os.getenv("BLENDER_PATH", "").strip().strip("\"'")
+    candidates = [explicit] if explicit else []
+    if os.name == "nt":
+        parent = Path(os.getenv("ProgramFiles", "C:/Program Files")) / "Blender Foundation"
+        candidates.extend(["blender", *map(str, sorted(parent.glob("Blender */blender.exe"), reverse=True))])
+    else:
+        candidates.extend(["/opt/blender/blender", "blender"])
+    for candidate in dict.fromkeys(candidates):
+        if found := shutil.which(candidate):
+            if explicit and candidate != explicit:
+                logging.warning("Configured BLENDER_PATH is unavailable. Using %s", found)
+            return found
+    # Let the OS report permission denied separately from a missing executable.
+    return explicit or "blender"
 
 
 def invoke(blend, script, *args):
@@ -42,7 +51,16 @@ def invoke(blend, script, *args):
     try:
         subprocess.run(command, timeout=TIMEOUT, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except OSError as exc:
-        raise HTTPException(503, "Cannot start Blender. Check BLENDER_PATH and permissions.") from exc
+        logging.exception("Cannot launch Blender executable %r for %s", command[0], script)
+        detail = {
+            errno.ENOENT: "Blender executable or loader missing. Check the backend image and BLENDER_PATH.",
+            errno.EACCES: "Blender execution denied. Check executable permissions and mount options.",
+            errno.EPERM: "The server blocked Blender execution. Check container process permissions.",
+            errno.ENOEXEC: "Blender binary is incompatible with this server. Check the CPU architecture.",
+            errno.ENOMEM: "Insufficient memory to launch Blender.",
+            errno.EAGAIN: "Server process limit reached. Retry when resources are available.",
+        }.get(exc.errno, f"Cannot start Blender (OS error {exc.errno}). Check the backend logs.")
+        raise HTTPException(503, detail) from exc
     except subprocess.TimeoutExpired as exc:
         raise HTTPException(504, "Blender timed out. Check model complexity.") from exc
     except subprocess.CalledProcessError as exc:

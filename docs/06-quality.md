@@ -7,7 +7,7 @@ Run the automated checks on a disposable database. Keep the customer database ou
 | Check | Command and working directory | Passing result |
 |---|---|---|
 | Dependencies | backend → `python -m pip check` | No broken requirements |
-| Backend tests | backend → `python -m unittest discover -s tests -p test_workflows.py` | Eight tests pass |
+| Backend tests | backend → `python -m unittest discover -s tests -p test_workflows.py` | Eleven tests pass, including Blender launch diagnostics |
 | HTTP | backend → `python -m tests.http_smoke` | Pending signup, protected actions, checkout, dashboard and quote access behave as expected |
 | Blender | backend → `python -m tests.blender_smoke` | 77 supported inputs on the sample, two different binary payloads, repeatable cache result |
 | Frontend | frontend → `npm run lint`, `node --test tests/api.test.js`, `npm run build` | Clean lint, three tests, successful production compilation |
