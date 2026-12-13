@@ -1,7 +1,7 @@
-import React, { createContext, useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 
-export const AuthContext = createContext();
+import { AuthContext } from './AuthContext';
 
 /** Decode JWT payload without verifying signature (client-side only). */
 function decodeJWT(token) {
@@ -24,7 +24,7 @@ function isTokenValid(token) {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser]       = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => isTokenValid(sessionStorage.getItem('token')));
   const autoLogoutTimer       = React.useRef(null);
   const inactivityTimer       = React.useRef(null);
 
@@ -69,41 +69,34 @@ export const AuthProvider = ({ children }) => {
   /** On mount: validate stored token, refresh user from API. */
   useEffect(() => {
     const token     = sessionStorage.getItem('token');
-    const savedUser = sessionStorage.getItem('user');
-
-    if (!token || !isTokenValid(token)) {
-      // Token absent or expired — clear storage and finish loading
+    if (!isTokenValid(token)) {
       sessionStorage.removeItem('token');
       sessionStorage.removeItem('user');
-      setLoading(false);
       return;
     }
-
-    // Optimistically set user from cache while we verify with the server
-    if (savedUser) {
-      try { setUser(JSON.parse(savedUser)); } catch { /* ignore */ }
-    }
-
+    let active = true;
     const verifyWithServer = async () => {
       try {
         const { data } = await api.get('/auth/me');
+        if (!active) return;
         sessionStorage.setItem('user', JSON.stringify(data));
         setUser(data);
         scheduleAutoLogout(token);
         resetInactivity();
       } catch {
-        // Server rejected the token — force logout
+        if (!active) return;
         sessionStorage.removeItem('token');
         sessionStorage.removeItem('user');
         setUser(null);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     verifyWithServer();
 
     return () => {
+      active = false;
       if (autoLogoutTimer.current) clearTimeout(autoLogoutTimer.current);
       if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
     };

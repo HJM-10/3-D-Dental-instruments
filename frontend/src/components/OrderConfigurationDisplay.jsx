@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../services/api';
 
 const UNIT_SCALERS = {
@@ -13,34 +13,25 @@ const UNIT_SCALERS = {
 };
 
 export default function OrderConfigurationDisplay({ configuration, productId }) {
-  const [schema, setSchema] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState(null);
+  const needsSchema = !!configuration.slots && !Object.keys(configuration.display_slots || {}).length;
+  const schema = result?.schema;
+  const loading = needsSchema && result?.id !== productId;
 
   useEffect(() => {
-    if (configuration.display_slots && Object.keys(configuration.display_slots).length > 0) {
-      setLoading(false);
-      return;
-    }
-    
-    // We only need to fetch schema if we have raw slots
-    if (!configuration.slots) {
-      setLoading(false);
-      return;
-    }
-
+    if (!needsSchema) return;
+    let active = true;
     const fetchSchema = async () => {
       try {
         const res = await api.get(`/blender/models/${productId}/schema`);
-        setSchema(res.data);
-      } catch (err) {
-        console.error("Failed to fetch schema", err);
-      } finally {
-        setLoading(false);
+        if (active) setResult({ id: productId, schema: res.data });
+      } catch {
+        if (active) setResult({ id: productId, schema: null });
       }
     };
-    
     fetchSchema();
-  }, [productId, configuration]);
+    return () => { active = false; };
+  }, [productId, needsSchema]);
 
   if (loading) {
     return <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Loading configuration...</div>;
@@ -88,7 +79,7 @@ export default function OrderConfigurationDisplay({ configuration, productId }) 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
         {groupedArray.map((group, idx) => {
           // Format slot label nicely
-          let slotLabel = '';
+          let slotLabel;
           if (group.slots.length === 1) {
             slotLabel = group.slots[0];
           } else if (group.slots.length <= 3) {
@@ -130,7 +121,7 @@ export default function OrderConfigurationDisplay({ configuration, productId }) 
   if (configuration.slots) {
     const parsedMap = {};
     for (const [slot, params] of Object.entries(configuration.slots)) {
-      let filteredEntries = [];
+      let filteredEntries;
       if (schema?.inputs) {
          const schemaInputs = schema.inputs.filter(i => !i.hidden);
          filteredEntries = schemaInputs.map(input => {

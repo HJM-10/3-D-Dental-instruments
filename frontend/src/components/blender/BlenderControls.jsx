@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { Settings2, Eye, EyeOff, Package } from 'lucide-react';
 import InstrumentOptionFields from '../InstrumentOptionFields';
 import { INSTRUMENT_OPTIONS } from '../instrumentOptions';
@@ -9,6 +9,7 @@ const controlMap = {
   boolean: 'checkbox',
   color: 'color',
   string: 'text',
+  vector: 'vector',
 };
 
 const UNIT_SCALERS = {
@@ -182,27 +183,15 @@ export default function BlenderControls({
   lightingIntensity,
   onLightingIntensityChange,
 }) {
-  const [params, setParams] = useState({});
+  const [params, setParams] = useState(() =>
+    Object.fromEntries(schema.inputs.map(input => [input.id, input.default]))
+  );
   const [instrumentOptions, setInstrumentOptions] = useState({});
-
-  // Initialize defaults
+  const previewInitial = useEffectEvent(() => onGenerate(params));
   useEffect(() => {
-    if (schema?.inputs) {
-      const initial = {};
-      schema.inputs.forEach((input) => {
-        if (input.default !== undefined) {
-          initial[input.id] = input.default;
-        } else if (input.type === 'color' || input.type === 'vector') {
-          initial[input.id] = [1, 1, 1, 1];
-        }
-      });
-      setParams(initial);
-
-      if (typeof onGenerate === 'function') {
-        onGenerate(initial);
-      }
-    }
-  }, [schema]);
+    const timer = setTimeout(() => previewInitial(), 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleChange = (id, value) => setParams((prev) => ({ ...prev, [id]: value }));
 
@@ -256,7 +245,7 @@ export default function BlenderControls({
   // The "Add to Slot" button is always available for non-admin users as long as
   // a schema exists. Visibility of individual inputs is independent of kit ordering.
   const hasSlotConfig = !isAdmin;
-  const slotLabel = selectedSlot ? `Add to ${selectedSlot}` : 'Select a slot below first';
+
 
   const hasVisibleInputs = Object.keys(groups).length > 0;
 
@@ -267,6 +256,11 @@ export default function BlenderControls({
         {isAdmin && <span style={{ fontSize: '12px', color: 'var(--brand-warning)', fontWeight: 'normal' }}>Admin Mode</span>}
       </h3>
 
+      {isAdmin && <p role="status">
+        {schema.inputs.length} inputs detected. {schema.inputs.filter(i => !i.hidden).length} visible to customers.
+        {' '}Show the intended controls, check their limits, then save defaults.
+        {schema.skipped?.length > 0 && <> Skipped inputs: {schema.skipped.join(', ')}</>}
+      </p>}
       {/* Admin: Scene Setup */}
       {isAdmin && (
         <SceneSetupPanel schema={schema} onSchemaUpdate={onSchemaUpdate} />
@@ -318,7 +312,7 @@ export default function BlenderControls({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {!hasVisibleInputs && !isAdmin && (
           <div style={{ padding: '14px', borderRadius: '8px', background: 'var(--bg-surface)', border: '1px dashed var(--glass-border-subtle)', color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center' }}>
-            This product uses fixed parameters. Click &ldquo;Preview Drill&rdquo; to load the 3D model, then use the slot grid below to build your custom kit.
+            This product uses fixed parameters. Click &ldquo;Preview instrument&rdquo; to load the 3D model, then use the slot grid below to build your custom kit.
           </div>
         )}
         {Object.entries(groups).map(([key, group]) => {
@@ -340,7 +334,9 @@ export default function BlenderControls({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                 {group.inputs.map((input) => {
-                  const type = controlMap[input.type] || 'text';
+                  const unbounded = Math.abs(input.overrideMax ?? input.maximum) > 1e10 ||
+                    Math.abs(input.overrideMin ?? input.minimum) > 1e10;
+                  const type = input.type === 'float' && unbounded ? 'number' : controlMap[input.type] || 'text';
                   const unitKey = input.unit || 'none';
                   const unitInfo = UNIT_SCALERS[unitKey] || UNIT_SCALERS.none;
                   const scaler = unitInfo.scaler;
@@ -386,26 +382,7 @@ export default function BlenderControls({
                             <select
                               value={unitKey}
                               onChange={(e) => {
-                                const newUnitKey = e.target.value;
-                                const newUnitInfo = UNIT_SCALERS[newUnitKey] || UNIT_SCALERS.none;
-                                const newScaler = newUnitInfo.scaler;
-                                const ratio = scaler / newScaler;
-                                if (onSchemaUpdate) {
-                                  onSchemaUpdate(prevSchema => {
-                                    const newInputs = prevSchema.inputs.map(i => {
-                                      if (i.id !== input.id) return i;
-                                      const updated = { ...i, unit: newUnitKey };
-                                      if (updated.overrideMin !== undefined) updated.overrideMin *= ratio;
-                                      if (updated.overrideMax !== undefined) updated.overrideMax *= ratio;
-                                      if (updated.overrideStep !== undefined) updated.overrideStep *= ratio;
-                                      if (updated.default !== undefined) updated.default *= ratio;
-                                      return updated;
-                                    });
-                                    return { ...prevSchema, inputs: newInputs };
-                                  });
-                                }
-                                const currentVal = params[input.id];
-                                if (currentVal !== undefined) handleChange(input.id, currentVal * ratio);
+                                updateSchemaField('unit', e.target.value);
                               }}
                               style={{ width: '100%', boxSizing: 'border-box', background: 'var(--input-bg)', border: '1px solid var(--glass-border-subtle)', color: 'var(--text-primary)', borderRadius: '4px', padding: '5.5px' }}
                             >
@@ -470,7 +447,7 @@ export default function BlenderControls({
                           type="number"
                           min={input.overrideMin !== undefined ? effMin * scaler : (input.minimum !== undefined ? input.minimum * scaler : undefined)}
                           max={input.overrideMax !== undefined ? effMax * scaler : (input.maximum !== undefined ? input.maximum * scaler : undefined)}
-                          step={scaler === 1 ? 1 : 'any'}
+                          step={input.type === 'integer' && scaler === 1 ? 1 : 'any'}
                           value={displayVal}
                           onChange={(e) => {
                             let parsed = parseFloat(e.target.value) / scaler;
@@ -494,6 +471,11 @@ export default function BlenderControls({
                         />
                       )}
 
+                      {type === 'vector' && Array.isArray(val) && val.map((component, axis) => (
+                        <input key={axis} aria-label={input.name + ' ' + 'XYZ'[axis]} type="number" step="any"
+                          value={component} onChange={e => handleChange(input.id,
+                            val.map((v, i) => i === axis ? Number(e.target.value) : v))} />
+                      ))}
                       {(!isAdmin || (isAdmin && !input.hidden)) && type === 'text' && (
                         <input
                           type="text"
@@ -526,23 +508,16 @@ export default function BlenderControls({
       <div style={{ marginTop: '25px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {/* Preview / Save Defaults */}
         <button
-          onClick={() => {
-            if (isAdmin && onSchemaUpdate) {
-              onSchemaUpdate(prevSchema => {
-                const newInputs = prevSchema.inputs.map(input => ({
-                  ...input,
-                  default: params[input.id] !== undefined ? params[input.id] : input.default
-                }));
-                return { ...prevSchema, inputs: newInputs, defaultLightingIntensity: lightingIntensity };
-              });
-            }
-            onGenerate(params);
-          }}
+          onClick={() => onGenerate(params, isAdmin ? {
+            ...schema,
+            inputs: schema.inputs.map(input => ({ ...input, default: params[input.id] })),
+            defaultLightingIntensity: lightingIntensity,
+          } : undefined)}
           disabled={isLoading}
           className="btn btn-primary"
           style={{ width: '100%', padding: '11px', display: 'flex', justifyContent: 'center' }}
         >
-          {isLoading ? 'Generating...' : (isAdmin ? 'Update Model & Save Defaults' : 'Preview Drill')}
+          {isLoading ? 'Generating...' : (isAdmin ? 'Update Model & Save Defaults' : 'Preview instrument')}
         </button>
 
         {/* Add to Slot — shown when slot kit is configured */}

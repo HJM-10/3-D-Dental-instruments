@@ -69,7 +69,7 @@ const Login = () => {
   const [fieldErrors, setFieldErrors] = useState({});
 
   const [lockout,    setLockout]    = useState(() => getLockoutState());
-  const [countdown,  setCountdown]  = useState('');
+  const [countdown,  setCountdown]  = useState(() => lockout ? formatSeconds(lockout.until - Date.now()) : '');
 
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
 
@@ -90,7 +90,7 @@ const Login = () => {
       if (remaining <= 0) { setLockout(null); clearInterval(interval); }
       else setCountdown(formatSeconds(remaining));
     }, 500);
-    setCountdown(formatSeconds(lockout.until - Date.now()));
+
     return () => clearInterval(interval);
   }, [lockout]);
 

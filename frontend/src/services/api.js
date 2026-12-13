@@ -16,6 +16,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status  = error.response?.status;
+    if (status === 404 && error.config?.optionalSchema) return Promise.reject(error);
     const data = error.response?.data;
     // FastAPI validation details contain objects that React cannot render directly.
     if (data?.detail && typeof data.detail !== 'string') {

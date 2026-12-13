@@ -132,7 +132,7 @@ const MiniBarChart = ({ title, subtitle, items, valueKey, labelKey = 'name', for
 const DonutChart = ({ items }) => {
   const total = (items || []).reduce((sum, item) => sum + Number(item.count || 0), 0);
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
-  let offset = 25;
+
 
   return (
     <div className="analytics-chart-panel">
@@ -157,10 +157,10 @@ const DonutChart = ({ items }) => {
                   r="15.915"
                   stroke={colors[index % colors.length]}
                   strokeDasharray={`${percent} ${100 - percent}`}
-                  strokeDashoffset={offset}
+                  strokeDashoffset={25 - items.slice(0, index).reduce((sum, row) => sum + Number(row.count || 0), 0) * 100 / total}
                 />
               );
-              offset -= percent;
+
               return segment;
             })}
           </svg>
@@ -187,7 +187,7 @@ const DonutChart = ({ items }) => {
 
 const UserFlowHeatmap = ({ items }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const totalDuration = (items || []).reduce((sum, item) => sum + Number(item.total_duration_seconds || 0), 0);
+
   const maxViews = Math.max(...(items || []).map(i => Number(i.total_views || 0)), 1);
   
   const content = (
@@ -209,7 +209,7 @@ const UserFlowHeatmap = ({ items }) => {
           gap: '1rem', 
           marginTop: '1rem' 
         }}>
-          {items.map((item, index) => {
+          {items.map((item) => {
             const intensity = Math.min(1, Number(item.total_views || 0) / maxViews);
             return (
               <div key={item.product_id} className="heatmap-node" style={{

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { ShoppingCart, X, Plus, Package, ChevronRight } from 'lucide-react';
 import { INSTRUMENT_OPTIONS } from '../instrumentOptions';
 
@@ -61,7 +61,7 @@ function formatParamSummary(params, schema) {
 }
 
 // ─── Single Slot Card ─────────────────────────────────────────────────────────
-function SlotCard({ slotName, slotNumber, params, schema, isSelected, onSelect, onRemove }) {
+function SlotCard({ slotName, params, schema, isSelected, onSelect, onRemove }) {
   const summary = useMemo(() => formatParamSummary(params, schema), [params, schema]);
   const isFilled = !!params;
 

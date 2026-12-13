@@ -35,13 +35,10 @@ app.include_router(user_routes.router)
 app.include_router(analytics_routes.router)
 app.include_router(blender_routes.router)
 
-GENERATED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "generated"))
-os.makedirs(GENERATED_DIR, exist_ok=True)
-app.mount("/generated", StaticFiles(directory=GENERATED_DIR), name="generated")
+from storage import GENERATED, UPLOADS
 
-UPLOADS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "uploads"))
-os.makedirs(UPLOADS_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
+app.mount("/generated", StaticFiles(directory=GENERATED), name="generated")
+app.mount("/uploads", StaticFiles(directory=UPLOADS), name="uploads")
 
 @app.get("/")
 def read_root():

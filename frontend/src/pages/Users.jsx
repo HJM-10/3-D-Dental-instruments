@@ -52,7 +52,13 @@ const Users = () => {
       navigate('/dashboard');
       return;
     }
-    fetchUsers();
+    let active = true;
+    api.get('/users/').then(({ data }) => {
+      if (active) setUsersList(data);
+    }).catch(error => console.error(error)).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, [isSuperAdmin, navigate]);
 
   const updateRole = async (targetUserId, role, targetName) => {

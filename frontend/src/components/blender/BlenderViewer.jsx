@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, useGLTF, Bounds } from '@react-three/drei';
 import * as THREE from 'three';
@@ -37,12 +37,8 @@ function PlacedDrill({
   animationDurationMs = 300,
 }) {
   const { scene } = useGLTF(url);
-  const [clone, setClone] = useState(null);
-  const [animData, setAnimData] = useState(null);
-
-  useEffect(() => {
-    if (!scene || !generatableObjectName || !slotNode) return;
-
+  const { clone, animData } = useMemo(() => {
+    if (!scene || !generatableObjectName || !slotNode) return {};
     let foundNode = null;
     scene.traverse((child) => {
       if (child.name === generatableObjectName && !foundNode) {
@@ -93,23 +89,20 @@ function PlacedDrill({
         }
       });
 
-      setClone(c);
-      setAnimData({
-        basePos: worldPos,
-        localUp: localUp,
-        startTime: Date.now()
-      });
-    } else {
-      console.warn(`[PlacedDrill] Could not find generatable object "${generatableObjectName}" in GLTF:`, url);
+      return { clone: c, animData: { basePos: worldPos, localUp } };
     }
-  }, [scene, generatableObjectName, slotNode, slotDrillZOffset, animationFloatHeight, globalScale, url, slotName]);
+    return {};
+  }, [scene, generatableObjectName, slotNode, slotDrillZOffset, animationFloatHeight, globalScale]);
 
+  const start = useRef(null);
+  useEffect(() => { start.current = null; }, [clone]);
   useFrame(() => {
-    if (!clone || !animData || animationDurationMs <= 0) return;
-    const elapsed = Date.now() - animData.startTime;
+    if (!clone || !animData) return;
+    start.current ??= Date.now();
+    const elapsed = Date.now() - start.current;
     
     // If animation is over, snap to final height (slotDrillZOffset)
-    if (elapsed > animationDurationMs) {
+    if (elapsed >= animationDurationMs) {
       const finalPos = animData.basePos.clone().add(animData.localUp.clone().multiplyScalar(slotDrillZOffset * globalScale));
       clone.position.copy(finalPos);
       return;
@@ -161,63 +154,16 @@ function SceneContent({
   animationFloatHeight = 0.02,
   animationDurationMs = 300,
 }) {
-  const { scene } = useGLTF(url);
-
-  // States to hold imperatively constructed Three.js objects
-  const [masterDrill, setMasterDrill] = useState(null);
-  const [previewDrill, setPreviewDrill] = useState(null);
-
-  // Debug log to inspect actual scene node names in the console
-  useEffect(() => {
-    if (!scene) return;
-    console.group("GLTF Scene Hierarchy Diagnostic");
-    console.log("Model URL:", url);
-    const names = [];
-    scene.traverse((child) => {
-      if (child.name) {
-        names.push(`${child.name} (${child.type})`);
-      }
-    });
-    console.log("All Node Names:", names);
-    console.groupEnd();
-  }, [scene, url]);
-
-  // ── Effect 1: Locate the master drill node and hide it from the default scene graph ──
-  useEffect(() => {
-    if (!scene || !generatableObjectName) return;
-
-    let foundNode = null;
-    scene.traverse((child) => {
-      if (child.name === generatableObjectName && !foundNode) {
-        foundNode = child;
-      }
-    });
-
-    if (foundNode) {
-      // Always hide the master drill in the main scene graph because we render a live preview
-      // clone at either the default position or the selected slot.
-      foundNode.visible = false;
-      setMasterDrill(foundNode);
-    } else {
-      setMasterDrill(null);
-    }
-
-    return () => {
-      if (foundNode) foundNode.visible = true;
-    };
-  }, [scene, generatableObjectName]);
-
-  // ── Effect 3: Compute live preview transforms and prepare live preview clone ──
-  useEffect(() => {
-    if (!scene || !masterDrill || !selectedSlot) {
-      setPreviewDrill(null);
-      return;
-    }
-
+  const { scene: source } = useGLTF(url);
+  const scene = useMemo(() => copyScene(source, generatableObjectName, selectedSlot),
+    [source, generatableObjectName, selectedSlot]);
+  const masterDrill = generatableObjectName ? scene.getObjectByName(generatableObjectName) : null;
+  const previewDrill = useMemo(() => {
+    if (!masterDrill || !selectedSlot) return null;
     scene.updateWorldMatrix(true, true);
 
-    let finalPos = null;
-    let finalQuat = null;
+    let finalPos;
+    let finalQuat;
 
     const slotNode = getSlotNode(scene, selectedSlot);
     if (slotNode) {
@@ -235,8 +181,7 @@ function SceneContent({
       finalQuat = worldQuat;
     } else {
       console.warn(`Could not locate selected slot node: "${selectedSlot}"`);
-      setPreviewDrill(null);
-      return;
+      return null;
     }
 
     const clone = masterDrill.clone(true);
@@ -270,9 +215,7 @@ function SceneContent({
       }
     });
 
-    setPreviewDrill({
-      object: clone,
-    });
+    return { object: clone };
   }, [scene, masterDrill, selectedSlot, slotDrillZOffset, animationFloatHeight, globalScale]);
 
   return (
@@ -369,13 +312,20 @@ function EmptySlate() {
         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
       </svg>
       <p style={{ color: '#555', fontWeight: '500', margin: 0 }}>
-        Click &ldquo;Preview Drill&rdquo; to generate the 3D model.
+        Click &ldquo;Preview instrument&rdquo; to generate the 3D model.
       </p>
     </div>
   );
 }
 
 // ─── Public Component ─────────────────────────────────────────────────────────
+function copyScene(source, name, selectedSlot) {
+  const copy = source.clone(true);
+  const master = name && copy.getObjectByName(name);
+  if (master) master.visible = !selectedSlot;
+  return copy;
+}
+
 export default function BlenderViewer({
   modelUrl,
   globalScale = 1.0,
@@ -417,7 +367,7 @@ export default function BlenderViewer({
               <SceneContent
                 key={modelUrl}
                 url={modelUrl}
-                globalScale={1.0}
+                globalScale={globalScale}
                 filledSlots={filledSlots}
                 slotUrls={slotUrls}
                 generatableObjectName={generatableObjectName}

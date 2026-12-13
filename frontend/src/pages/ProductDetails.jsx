@@ -13,10 +13,8 @@ import {
   Package,
   Plus,
   Ruler,
-  ShieldCheck,
   ShoppingCart,
   Tag,
-  Truck,
   XCircle,
   Box,
   Save,
@@ -304,7 +302,7 @@ const ProductDetails = () => {
                       }
                       setEditForm(prev => ({ ...prev, images: newImages }));
                       toast.success('Upload complete', 'Images uploaded');
-                    } catch (err) {
+                    } catch {
                       toast.error('Upload failed', 'Could not upload image');
                     } finally {
                       setAdding(false);
@@ -327,7 +325,7 @@ const ProductDetails = () => {
                       }
                       setEditForm(prev => ({ ...prev, images: newImages }));
                       toast.success('Upload complete', 'Images uploaded');
-                    } catch (err) {
+                    } catch {
                       toast.error('Upload failed', 'Could not upload image');
                     } finally {
                       setAdding(false);

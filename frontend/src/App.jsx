@@ -1,8 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider } from './context/AuthProvider';
 import AppearanceProvider from './context/AppearanceProvider';
-import { CartProvider } from './context/CartContext';
-import { ToastProvider } from './context/ToastContext';
+import { CartProvider } from './context/CartProvider';
+import { ToastProvider } from './context/ToastProvider';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';

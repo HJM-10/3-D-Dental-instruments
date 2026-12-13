@@ -1,12 +1,14 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import api from '../services/api';
 import { AuthContext } from './AuthContext';
 
-export const CartContext = createContext();
+import { CartContext } from './CartContext';
 
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState(null);
+  const [loadedCart, setCart] = useState(null);
   const { user } = useContext(AuthContext);
+
+  const cart = user && loadedCart?.user_id === user.id ? loadedCart : null;
 
   const fetchCart = async () => {
     if (!user) {
@@ -22,7 +24,12 @@ export const CartProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    fetchCart();
+    if (!user) return;
+    let active = true;
+    api.get('/cart/').then(({ data }) => {
+      if (active) setCart(data);
+    }).catch(error => console.error(error));
+    return () => { active = false; };
   }, [user]);
 
   const addToCart = async (productId, quantity = 1, configuration = null) => {

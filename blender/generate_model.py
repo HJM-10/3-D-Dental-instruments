@@ -4,69 +4,28 @@ import sys
 import argparse
 
 def generate_model(config_path, output_path):
-    obj = None
-    modifier = None
-    
-    # Load configuration
-    try:
-        with open(config_path, 'r') as f:
-            config = json.load(f)
-    except Exception as e:
-        print(f"Error reading config: {e}")
-        sys.exit(1)
-        
-    parameters = config.get("parameters", {})
-    
-    # Apply parameters to targets based on key format "Object::Modifier::Socket"
+    with open(config_path, encoding="utf-8") as f:
+        parameters = json.load(f)["parameters"]
     for full_key, value in parameters.items():
-        parts = full_key.split("::")
-        if len(parts) == 3:
-            obj_name, mod_name, socket_id = parts
-            if obj_name in bpy.data.objects:
-                obj = bpy.data.objects[obj_name]
-                if mod_name in obj.modifiers:
-                    modifier = obj.modifiers[mod_name]
-                    # Determine valid identifiers for geometry nodes modifier
-                    valid_identifiers = set()
-                    if modifier.type == 'NODES' and modifier.node_group:
-                        node_group = modifier.node_group
-                        if hasattr(node_group, 'interface'):
-                            valid_identifiers = {item.identifier for item in node_group.interface.items_tree if item.item_type == 'SOCKET' and item.in_out == 'INPUT'}
-                        else:
-                            valid_identifiers = {item.identifier for item in node_group.inputs}
-                    
-                    if socket_id in valid_identifiers:
-                        print(f"Setting {obj_name}.{mod_name}['{socket_id}'] = {value}")
-                        if hasattr(modifier, 'properties') and hasattr(modifier.properties, 'inputs'):
-                            try:
-                                prop = modifier.properties.inputs[socket_id]
-                                prop['value'] = value
-                            except Exception:
-                                try:
-                                    modifier[socket_id] = value
-                                except Exception:
-                                    print(f"Warning: Failed to set socket {socket_id} on {obj_name}'s {mod_name}")
-                        else:
-                            try:
-                                modifier[socket_id] = value
-                            except Exception:
-                                print(f"Warning: Failed to set socket {socket_id} on {obj_name}'s {mod_name}")
-                    else:
-                        # Fallback try-except for other properties/modifiers
-                        try:
-                            modifier[socket_id] = value
-                            print(f"Setting fallback {obj_name}.{mod_name}['{socket_id}'] = {value}")
-                        except Exception:
-                            print(f"Warning: Socket ID {socket_id} not found or supported on {obj_name}'s {mod_name}")
-                else:
-                    print(f"Warning: Modifier {mod_name} not found on {obj_name}")
-            else:
-                print(f"Warning: Object {obj_name} not found")
+        obj_name, mod_name, key = full_key.split("::")
+        modifier = bpy.context.view_layer.objects[obj_name].modifiers[mod_name]
+        group = modifier.node_group
+        sockets = (item for item in group.interface.items_tree
+                   if item.item_type == "SOCKET" and item.in_out == "INPUT") if hasattr(group, "interface") else group.inputs
+        socket = next(item for item in sockets if item.identifier == key)
+        if isinstance(socket.default_value, float):
+            value = float(value)
+        if isinstance(value, list):
+            value = [float(component) for component in value]
+        if hasattr(modifier, "properties") and hasattr(modifier.properties, "inputs"):
+            modifier.properties.inputs[key]["value"] = value
+        elif isinstance(value, list):
+            modifier[key][:] = value
         else:
-            print(f"Warning: Invalid parameter key format: {full_key}")
-            
+            modifier[key] = value
+
     # Update the scene's dependency graph to ensure geometry nodes are evaluated
-    for obj in bpy.data.objects:
+    for obj in bpy.context.view_layer.objects:
         obj.update_tag()
     bpy.context.view_layer.update()
     
@@ -75,7 +34,7 @@ def generate_model(config_path, output_path):
     
     # Force unhide and select all meshes and curves to export the entire scene geometry
     has_target = False
-    for obj in bpy.data.objects:
+    for obj in bpy.context.view_layer.objects:
         if obj.type in ('MESH', 'CURVE'):
             # Clear any hidden flags that might prevent export in background/headless mode
             obj.hide_viewport = False

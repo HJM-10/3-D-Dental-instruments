@@ -8,13 +8,13 @@ from utils.catalog import visible_products, available_product
 import os
 import uuid
 import shutil
+from storage import UPLOADS
 
 router = APIRouter(prefix="/products", tags=["products"])
 
 @router.post("/upload-image")
 def upload_image(file: UploadFile = File(...), current_user: models.User = Depends(get_current_admin)):
-    UPLOADS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "uploads"))
-    os.makedirs(UPLOADS_DIR, exist_ok=True)
+    UPLOADS_DIR = UPLOADS
     
     file_extension = os.path.splitext(file.filename)[1]
     new_filename = f"{uuid.uuid4()}{file_extension}"

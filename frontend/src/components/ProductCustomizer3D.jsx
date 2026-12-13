@@ -50,7 +50,7 @@ function Customizer({ id }) {
   const [isUploading, setIsUploading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState('');
-  const [globalScale, setGlobalScale] = useState(1.0);
+  const globalScale = schema?.globalScale ?? 1;
   const fileInputRef = useRef(null);
 
   const [selectedSlot, setSelectedSlot] = useState(null);
@@ -59,49 +59,29 @@ function Customizer({ id }) {
   const [lightingIntensity, setLightingIntensity] = useState(1.0);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
-  useEffect(() => {
-    if (schema?.defaultLightingIntensity !== undefined) {
-      setLightingIntensity(schema.defaultLightingIntensity);
-    }
-  }, [schema]);
+  const generation = useRef(0);
+  useEffect(() => () => { generation.current++; }, []);
+  useEffect(() => () => {
+    if (modelUrl?.startsWith('blob:')) URL.revokeObjectURL(modelUrl);
+  }, [modelUrl]);
 
   const API_BASE = api.defaults.baseURL;
 
   const handleAddToSlot = (params) => {
     if (!selectedSlot) return;
     
-    setFilledSlots(prev => {
-      const nextFilled = { ...prev, [selectedSlot]: params };
-      
-      const slotCount = schema?.slotCount || 30;
-      if (slotCount) {
-        const slotPrefix = schema?.slotPrefix || 'Slot.';
-        const currentIndex = parseInt(selectedSlot.replace(slotPrefix, ''), 10) || 1;
-        let nextIndex = currentIndex + 1;
-        
-        let foundNext = false;
-        while (nextIndex <= slotCount) {
-          const nextSlotName = `${slotPrefix}${String(nextIndex).padStart(3, '0')}`;
-          if (!nextFilled[nextSlotName]) {
-            setSelectedSlot(nextSlotName);
-            foundNext = true;
-            break;
-          }
-          nextIndex++;
-        }
-        
-        if (!foundNext) {
-          for (let i = 1; i < currentIndex; i++) {
-            const nextSlotName = `${slotPrefix}${String(i).padStart(3, '0')}`;
-            if (!nextFilled[nextSlotName]) {
-              setSelectedSlot(nextSlotName);
-              break;
-            }
-          }
-        }
+    const next = { ...filledSlots, [selectedSlot]: params };
+    setFilledSlots(next);
+    const count = schema.slotCount ?? 30;
+    const prefix = schema.slotPrefix || 'Slot.';
+    const current = Number(selectedSlot.slice(prefix.length)) || 1;
+    for (let i = 0; i < count; i++) {
+      const slot = prefix + String((current + i) % count + 1).padStart(3, '0');
+      if (!next[slot]) {
+        setSelectedSlot(slot);
+        break;
       }
-      return nextFilled;
-    });
+    }
 
     if (modelUrl) {
       setSlotUrls(prev => ({ ...prev, [selectedSlot]: modelUrl }));
@@ -164,16 +144,20 @@ function Customizer({ id }) {
   const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (file.name.endsWith('.blend')) {
+    event.target.value = '';
+    generation.current++;
+    setIsGenerating(false);
+    if (file.name.toLowerCase().endsWith('.blend')) {
       setIsUploading(true);
       setError('');
-      setSchema(null);
-      setModelUrl(null);
+
       const formData = new FormData();
       formData.append('file', file);
       try {
         await api.post(`/blender/models/${id}/template`, formData);
+        setModelUrl(null);
         const res = await api.get(`/blender/models/${id}/schema`);
+        setLightingIntensity(res.data.defaultLightingIntensity ?? 1);
         setSchema(res.data);
       } catch (err) {
         setError(err.response?.data?.detail || 'Failed to upload and parse .blend template.');
@@ -181,64 +165,49 @@ function Customizer({ id }) {
         setIsUploading(false);
       }
     } else {
+      setError('Local preview only. Upload a .blend file to publish controls.');
       const url = URL.createObjectURL(file);
       setModelUrl(url);
       setSchema(null);
     }
   };
 
-  const pollJobStatus = async (jobId) => {
-    try {
-      const res = await api.get(`/blender/jobs/${jobId}`);
-      if (res.data.status === 'completed') {
-        setModelUrl(`${API_BASE}${res.data.modelUrl}`);
-        setIsGenerating(false);
-      } else if (res.data.status === 'failed') {
-        const errMsg = res.data.error || '';
-        const lines = errMsg.split('\\n').filter(line => line.includes('Error:'));
-        setError(lines.length > 0 ? lines[0] : 'Model generation failed.');
-        setIsGenerating(false);
-      } else {
-        setTimeout(() => pollJobStatus(jobId), 1500);
-      }
-    } catch {
-      setError('Error polling job status.');
-      setIsGenerating(false);
-    }
-  };
-
-  const handleGenerate = async (parameters) => {
+  const handleGenerate = async (parameters, defaults) => {
+    const ticket = ++generation.current;
     setIsGenerating(true);
     setError('');
     try {
-      const res = await api.post(`/blender/models/${id}/generate`, { parameters });
-      if (res.data.status === 'completed') {
-        setModelUrl(`${API_BASE}${res.data.modelUrl}`);
-        setIsGenerating(false);
-      } else {
-        pollJobStatus(res.data.jobId);
+      if (defaults) {
+        await api.put(`/blender/models/${id}/schema`, defaults);
+        setSchema(defaults);
       }
-    } catch {
-      setError('Failed to initiate model generation.');
-      setIsGenerating(false);
+      let { data } = await api.post(`/blender/models/${id}/generate`, { parameters });
+      const jobId = data.jobId;
+      const deadline = Date.now() + 600000;
+      while (data.status === 'queued' || data.status === 'processing') {
+        if (Date.now() > deadline) throw new Error('Preview timed out. Retry generation.');
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        if (ticket !== generation.current) return;
+        data = (await api.get(`/blender/jobs/${jobId}`)).data;
+      }
+      if (ticket !== generation.current) return;
+      if (data.status !== 'completed') throw new Error(data.error || 'Model generation failed.');
+      setModelUrl(`${API_BASE}${data.modelUrl}`);
+    } catch (err) {
+      if (ticket === generation.current) setError(err.response?.data?.detail || err.message);
+    } finally {
+      if (ticket === generation.current) setIsGenerating(false);
     }
   };
 
-  const handleSchemaUpdate = async (updaterOrNewSchema) => {
-    setSchema(prev => {
-      const newSchema = typeof updaterOrNewSchema === 'function' ? updaterOrNewSchema(prev) : updaterOrNewSchema;
-      if (newSchema.globalScale) setGlobalScale(newSchema.globalScale);
-      api.put(`/blender/models/${id}/schema`, newSchema).catch(err => {
-        console.error('Failed to update schema', err);
-      });
-      return newSchema;
-    });
-  };
+  const handleSchemaUpdate = setSchema;
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       try {
         const prodRes = await api.get(`/products/${id}`);
+        if (!active) return;
         if (prodRes.data.model_3d_url) {
           const url = prodRes.data.model_3d_url.startsWith('http')
             ? prodRes.data.model_3d_url
@@ -249,13 +218,16 @@ function Customizer({ id }) {
         console.error('Could not fetch product:', err);
       }
       try {
-        const res = await api.get(`/blender/models/${id}/schema`);
+        const res = await api.get(`/blender/models/${id}/schema`, { optionalSchema: true });
+        if (!active) return;
+        setLightingIntensity(res.data.defaultLightingIntensity ?? 1);
         setSchema(res.data);
-      } catch {
-        setSchema(null);
+      } catch (err) {
+        if (active && err.response?.status !== 404) setError('Unable to load template controls.');
       }
     };
     fetchData();
+    return () => { active = false; };
   }, [id, API_BASE]);
 
   return (
@@ -400,7 +372,7 @@ function Customizer({ id }) {
                 <p style={{ margin: 0 }}>No customizable parameters detected. Upload a valid .blend template.</p>
               </div>
             ) : (
-              <BlenderControls
+              <BlenderControls key={schema.template || id}
                 schema={schema}
                 onGenerate={handleGenerate}
                 isLoading={isGenerating}

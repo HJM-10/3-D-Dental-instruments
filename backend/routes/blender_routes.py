@@ -1,205 +1,212 @@
-import os
-import json
-import uuid
 import hashlib
-import subprocess
-from fastapi import APIRouter, HTTPException, BackgroundTasks, UploadFile, File
+import json
+import logging
+import math
+import os
+from pathlib import Path
 import shutil
+import subprocess
+import tempfile
+import threading
+import time
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
-from typing import Dict, Any
+
+from database import get_db
+from storage import ROOT, GENERATED as GENERATED_DIR, TEMPLATES as TEMPLATES_DIR, CACHE
+from utils.auth import ADMIN_ROLES, get_current_admin, get_current_user
+from utils.catalog import available_product
 
 router = APIRouter(prefix="/blender", tags=["blender"])
+TIMEOUT = int(os.getenv("BLENDER_TIMEOUT", "180"))
+workers = threading.BoundedSemaphore(int(os.getenv("BLENDER_WORKERS", "1")))
+publish_lock = threading.Lock()
 
-def get_blender_executable():
-    path = shutil.which("blender")
-    if path:
-        return path
-    
-    common_paths = [
-        r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender 4.4\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender 4.3\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender 4.1\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender 4.0\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender 3.6\blender.exe",
-    ]
-    for p in common_paths:
-        if os.path.exists(p):
-            return p
-            
-    return "blender"
 
-BLENDER_CMD = get_blender_executable()
+def executable():
+    if explicit := os.getenv("BLENDER_PATH"):
+        return explicit
+    if found := shutil.which("blender"):
+        return found
+    parent = Path(os.getenv("ProgramFiles", "C:/Program Files")) / "Blender Foundation"
+    return str(next(iter(sorted(parent.glob("Blender */blender.exe"), reverse=True)), "blender"))
 
-WORKSPACE_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-TEMPLATES_DIR = os.path.join(WORKSPACE_ROOT, "templates")
-GENERATED_DIR = os.path.join(WORKSPACE_ROOT, "generated")
-CACHE_DIR = os.path.join(WORKSPACE_ROOT, "cache")
-BLENDER_DIR = os.path.join(WORKSPACE_ROOT, "blender")
 
-os.makedirs(TEMPLATES_DIR, exist_ok=True)
-os.makedirs(GENERATED_DIR, exist_ok=True)
-os.makedirs(CACHE_DIR, exist_ok=True)
-
-@router.post("/models/{model_id}/template")
-async def upload_template(model_id: str, file: UploadFile = File(...)):
-    template_dir = os.path.join(TEMPLATES_DIR, model_id)
-    os.makedirs(template_dir, exist_ok=True)
-    
-    blend_file = os.path.join(template_dir, "model.blend")
-    with open(blend_file, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-        
-    # Attempt to regenerate schema
-    schema_path = os.path.join(template_dir, "schema.json")
-    inspect_script = os.path.join(BLENDER_DIR, "inspect_template.py")
+def invoke(blend, script, *args):
+    command = [executable(), "--background", "--factory-startup", "--disable-autoexec", blend,
+               "--python-exit-code", "1", "--python", ROOT / "blender" / script, "--", *args]
+    if not workers.acquire(timeout=5):
+        raise HTTPException(503, "Blender is busy. Please retry shortly.")
     try:
-        subprocess.run([
-            BLENDER_CMD, "--background", blend_file,
-            "--python", inspect_script, "--", "--output", schema_path
-        ], check=True, capture_output=True)
-    except Exception as e:
-        pass # Optional to fail here, but we save the file at least
-        
-    return {"message": "Template uploaded successfully"}
+        subprocess.run(command, timeout=TIMEOUT, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except OSError as exc:
+        raise HTTPException(503, "Cannot start Blender. Check BLENDER_PATH and permissions.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(504, "Blender timed out. Check model complexity.") from exc
+    except subprocess.CalledProcessError as exc:
+        logging.error("Blender %s failed: %s", script, exc.stdout[-3000:])
+        raise HTTPException(422, "Blender failed. Check file compatibility and the server log.") from exc
+    finally:
+        workers.release()
 
-# In-memory job store for simple MVP
-jobs = {}
 
-class GenerateRequest(BaseModel):
-    parameters: Dict[str, Any]
+def atomic_json(path, data):
+    temp = path.with_name(uuid4().hex + ".tmp")
+    try:
+        temp.write_text(json.dumps(data, allow_nan=False), encoding="utf-8")
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
 
-def get_hash(model_id: str, parameters: dict):
-    # Sort parameters to ensure consistent hashing
-    param_str = "|".join([f"{k}={v}" for k, v in sorted(parameters.items())])
-    raw = f"{model_id}|v2|{param_str}"
-    return hashlib.md5(raw.encode()).hexdigest()
+
+def product_folder(model_id: int, user=Depends(get_current_user), db=Depends(get_db)):
+    return TEMPLATES_DIR / str(available_product(db, user, model_id).id)
+
+
+def schema_for(folder):
+    path = folder / "schema.json"
+    if not path.is_file():
+        raise HTTPException(404, "No inspected template. Ask an admin to upload a .blend file.")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def revision(schema):
+    return hashlib.sha256(json.dumps(schema, sort_keys=True).encode()).hexdigest()
+
+
+@router.post("/models/{model_id}/template", dependencies=[Depends(get_current_admin)])
+def upload_template(file: UploadFile, folder=Depends(product_folder)):
+    if not (file.filename or "").lower().endswith(".blend"):
+        raise HTTPException(422, "Select a Blender .blend file.")
+    folder.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
+        blend = Path(temp) / "model.blend"
+        output = Path(temp) / "schema.json"
+        with blend.open("wb") as stream:
+            while chunk := file.file.read(1024 * 1024):
+                if stream.tell() + len(chunk) > 200 * 1024 * 1024:
+                    raise HTTPException(413, "Template exceeds 200 MiB.")
+                stream.write(chunk)
+        invoke(blend, "inspect_template.py", "--output", output)
+        if not output.is_file():
+            raise HTTPException(422, "Blender did not produce an input schema.")
+        schema = json.loads(output.read_text(encoding="utf-8"))
+        if not schema.get("inputs"):
+            raise HTTPException(422, "Expose supported Geometry Nodes group inputs on a modifier in the active view layer.")
+        schema["template"] = uuid4().hex
+        with publish_lock:
+            blend.replace(folder / (schema["template"] + ".blend"))
+            atomic_json(folder / "schema.json", schema)
+    return {"count": len(schema["inputs"]), "skipped": schema["skipped"]}
+
 
 @router.get("/models/{model_id}/schema")
-def get_schema(model_id: str):
-    template_dir = os.path.join(TEMPLATES_DIR, model_id)
-    if not os.path.exists(template_dir):
-        raise HTTPException(status_code=404, detail="Model template not found")
-        
-    schema_path = os.path.join(template_dir, "schema.json")
-    if os.path.exists(schema_path):
-        with open(schema_path, "r") as f:
-            return json.load(f)
-            
-    # Alternatively, run inspect_template.py to generate it if missing
-    blend_file = os.path.join(template_dir, "model.blend")
-    if not os.path.exists(blend_file):
-        raise HTTPException(status_code=404, detail="model.blend not found in template")
+def get_schema(folder=Depends(product_folder)):
+    return schema_for(folder)
 
-    inspect_script = os.path.join(BLENDER_DIR, "inspect_template.py")
-    
-    # Run blender headlessly
+
+def number(value):
+    return type(value) in (float, int) and abs(value) <= 3.403e38 and math.isfinite(value)
+
+
+def validate(field, value):
+    kind = field["type"]
+    if kind in ("integer", "float"):
+        low = field.get("overrideMin", field.get("minimum", -3.403e38))
+        high = field.get("overrideMax", field.get("maximum", 3.403e38))
+        valid = number(value) and number(low) and number(high) and low <= value <= high
+        valid = valid and (kind != "integer" or type(value) is int)
+        step = field.get("overrideStep", 1)
+        valid = valid and number(step) and step > 0
+    elif kind in ("vector", "color"):
+        valid = isinstance(value, list) and len(value) == (4 if kind == "color" else 3) and all(map(number, value))
+    elif kind == "boolean":
+        valid = type(value) is bool
+    else:
+        valid = kind == "string" and isinstance(value, str) and len(value) <= 1024
+    if not valid:
+        raise HTTPException(422, f"Check the value and range for {field['name']}.")
+
+@router.put("/models/{model_id}/schema", dependencies=[Depends(get_current_admin)])
+def update_schema(schema: dict, folder=Depends(product_folder)):
+    with publish_lock:
+        old = schema_for(folder)
+        if schema.get("template") != old.get("template"):
+            raise HTTPException(409, "Template changed. Reload before editing.")
+        fields = schema.get("inputs")
+        if not isinstance(fields, list) or len(fields) != len(old["inputs"]):
+            raise HTTPException(422, "Input list does not match template.")
+        for field, original in zip(fields, old["inputs"]):
+            if not isinstance(field, dict) or any(field.get(k) != original.get(k) for k in ("id", "type", "minimum", "maximum")):
+                raise HTTPException(422, "Input does not match template.")
+            validate(field, field.get("default"))
+        if type(schema.get("slotCount", 1)) is not int or not 1 <= schema.get("slotCount", 1) <= 500:
+            raise HTTPException(422, "Choose between 1 and 500 slots.")
+        atomic_json(folder / "schema.json", schema)
+    return {"status": "success"}
+
+
+class GenerateRequest(BaseModel):
+    parameters: dict
+
+
+def run_job(job, blend, params, target):
+    state = json.loads(job.read_text())
     try:
-        subprocess.run([
-            BLENDER_CMD, "--background", blend_file,
-            "--python", inspect_script, "--", "--output", schema_path
-        ], check=True, capture_output=True)
-    except subprocess.CalledProcessError as e:
-        err_msg = e.stderr.decode('utf-8', errors='replace') if e.stderr else e.stdout.decode('utf-8', errors='replace') if e.stdout else str(e)
-        print(f"Blender inspect error: {err_msg}".encode('ascii', errors='replace').decode('ascii'))
-        # Clean up the output to find our custom sys.exit error strings
-        lines = [line for line in err_msg.split('\n') if "Error:" in line]
-        user_error = lines[0] if lines else err_msg
-        raise HTTPException(status_code=400, detail=user_error)
-    except Exception as e:
-        print(f"Blender inspect error: {e}".encode('ascii', errors='replace').decode('ascii'))
-        raise HTTPException(status_code=500, detail="Failed to execute Blender. Is it installed and in PATH?")
-        
-    if os.path.exists(schema_path):
-        with open(schema_path, "r") as f:
-            return json.load(f)
-            
-    raise HTTPException(status_code=500, detail="Schema generation failed")
+        atomic_json(job, dict(state, status="processing"))
+        with tempfile.TemporaryDirectory(dir=GENERATED_DIR) as temp:
+            config = Path(temp) / "params.json"
+            output = Path(temp) / "preview.glb"
+            atomic_json(config, {"parameters": params})
+            invoke(blend, "generate_model.py", "--config", config, "--output", output)
+            with output.open("rb") as stream:
+                if stream.read(4) != b"glTF":
+                    raise HTTPException(422, "Blender produced an invalid preview.")
+            output.replace(target)
+        atomic_json(job, dict(state, status="completed", modelUrl="/generated/" + target.name))
+    except Exception as exc:
+        logging.exception("Preview failed")
+        error = exc.detail if isinstance(exc, HTTPException) else "Preview failed. Check the server log."
+        atomic_json(job, dict(state, status="failed", error=error))
 
-@router.put("/models/{model_id}/schema")
-def update_schema(model_id: str, schema: dict):
-    template_dir = os.path.join(TEMPLATES_DIR, model_id)
-    if not os.path.exists(template_dir):
-        raise HTTPException(status_code=404, detail="Model template not found")
-        
-    schema_path = os.path.join(template_dir, "schema.json")
-    with open(schema_path, "w") as f:
-        json.dump(schema, f, indent=2)
-        
-    return {"status": "success", "message": "Schema updated"}
-
-def run_blender_generation(job_id: str, model_id: str, parameters: dict, output_path: str):
-    template_dir = os.path.join(TEMPLATES_DIR, model_id)
-    blend_file = os.path.join(template_dir, "model.blend")
-    generate_script = os.path.join(BLENDER_DIR, "generate_model.py")
-    
-    config_path = os.path.join(CACHE_DIR, f"{job_id}_config.json")
-    with open(config_path, "w") as f:
-        json.dump({"parameters": parameters}, f)
-        
-    jobs[job_id]["status"] = "processing"
-    
-    try:
-        res = subprocess.run([
-            BLENDER_CMD, "--background", blend_file,
-            "--python", generate_script, "--",
-            "--config", config_path, "--output", output_path
-        ], check=True, capture_output=True)
-        stdout_str = res.stdout.decode('utf-8', errors='replace')
-        print(f"Blender generate stdout: {stdout_str}".encode('ascii', errors='replace').decode('ascii'))
-        jobs[job_id]["status"] = "completed"
-        jobs[job_id]["modelUrl"] = f"/generated/{os.path.basename(output_path)}"
-    except subprocess.CalledProcessError as e:
-        err_msg = e.stderr.decode('utf-8', errors='replace') if getattr(e, 'stderr', None) else str(e)
-        stdout_msg = e.stdout.decode('utf-8', errors='replace') if getattr(e, 'stdout', None) else ''
-        print(f"Blender generate error: {err_msg}\nStdout: {stdout_msg}".encode('ascii', errors='replace').decode('ascii'))
-        jobs[job_id]["status"] = "failed"
-        jobs[job_id]["error"] = err_msg
-    except Exception as e:
-        print(f"Blender generate unexpected error: {e}".encode('ascii', errors='replace').decode('ascii'))
-        jobs[job_id]["status"] = "failed"
-        jobs[job_id]["error"] = str(e)
-    finally:
-        if os.path.exists(config_path):
-            os.remove(config_path)
 
 @router.post("/models/{model_id}/generate")
-def generate_model(model_id: str, request: GenerateRequest, background_tasks: BackgroundTasks):
-    template_dir = os.path.join(TEMPLATES_DIR, model_id)
-    if not os.path.exists(template_dir):
-        raise HTTPException(status_code=404, detail="Model template not found")
-        
-    param_hash = get_hash(model_id, request.parameters)
-    output_filename = f"{param_hash}.glb"
-    output_path = os.path.join(GENERATED_DIR, output_filename)
-    
-    print(f"Generating model {model_id} with hash {param_hash}. Parameters: {request.parameters}")
-    
-    # Check cache
-    if os.path.exists(output_path):
-        return {
-            "jobId": "cached",
-            "status": "completed",
-            "modelUrl": f"/generated/{output_filename}"
-        }
-        
-    job_id = str(uuid.uuid4())
-    jobs[job_id] = {
-        "status": "queued",
-        "modelUrl": None
-    }
-    
-    background_tasks.add_task(run_blender_generation, job_id, model_id, request.parameters, output_path)
-    
-    return {
-        "jobId": job_id,
-        "status": "queued"
-    }
-    
+def generate_model(request: GenerateRequest, background_tasks: BackgroundTasks,
+                   folder=Depends(product_folder), user=Depends(get_current_user)):
+    schema = schema_for(folder)
+    blend = folder / (schema.get("template", "model") + ".blend")
+    if not blend.is_file():
+        raise HTTPException(404, "Template file missing. Re-upload the .blend file.")
+    fields = {field["id"]: field for field in schema["inputs"]}
+    if request.parameters.keys() - fields.keys():
+        raise HTTPException(422, "Unknown input. Reload the template.")
+    params = {}
+    for key, field in fields.items():
+        value = request.parameters.get(key, field["default"])
+        if field.get("hidden") and user.role not in ADMIN_ROLES and value != field["default"]:
+            raise HTTPException(403, "Only administrators can change hidden inputs.")
+        validate(field, value)
+        params[key] = value
+    digest = revision([folder.name, schema.get("template"), blend.stat().st_mtime_ns, params, "v3"])
+    target = GENERATED_DIR / (digest + ".glb")
+    if target.is_file():
+        return {"status": "completed", "modelUrl": "/generated/" + target.name}
+    job_id = str(uuid4())
+    job = CACHE / (job_id + ".json")
+    atomic_json(job, {"owner": user.id, "status": "queued"})
+    background_tasks.add_task(run_job, job, blend, params, target)
+    return {"status": "queued", "jobId": job_id}
+
+
 @router.get("/jobs/{job_id}")
-def get_job(job_id: str):
-    if job_id not in jobs:
-        raise HTTPException(status_code=404, detail="Job not found")
-    return jobs[job_id]
+def get_job(job_id: UUID, user=Depends(get_current_user)):
+    job = CACHE / (str(job_id) + ".json")
+    if job.is_file():
+        state = json.loads(job.read_text())
+        if state.pop("owner") == user.id:
+            if state["status"] in ("queued", "processing") and time.time() - job.stat().st_mtime > TIMEOUT + 30:
+                return {"status": "failed", "error": "Preview interrupted. Please retry."}
+            return state
+    raise HTTPException(404, "Job not found")

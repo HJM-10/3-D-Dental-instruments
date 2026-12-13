@@ -27,81 +27,46 @@ def get_type_string(socket_type):
     }
     return mapping.get(socket_type, None)
 
-def get_default_value(socket):
-    if hasattr(socket, 'default_value'):
-        # Handle vector/color arrays
-        if type(socket.default_value).__name__ in ('Vector', 'Color') or hasattr(socket.default_value, '__len__'):
-            return list(socket.default_value)
-        return socket.default_value
-    return None
-
 def inspect_template(output_path):
-    inputs_schema = []
-
-    for obj in bpy.data.objects:
+    inputs, skipped = [], []
+    objects = list(bpy.context.view_layer.objects)
+    for obj in objects:
         for modifier in obj.modifiers:
-            if modifier.type != 'NODES' or not modifier.node_group:
+            if modifier.type != "NODES" or not modifier.node_group:
                 continue
-                
-            node_group = modifier.node_group
-            
-            if hasattr(node_group, 'interface'):
-                # Blender 4.0+
-                items = [item for item in node_group.interface.items_tree if item.item_type == 'SOCKET' and item.in_out == 'INPUT']
-                for item in items:
-                    mapped_type = get_type_string(item.socket_type)
-                    if not mapped_type:
-                        continue
-                        
-                    input_def = {
-                        "id": f"{obj.name}::{modifier.name}::{item.identifier}",
-                        "name": item.name,
-                        "type": mapped_type,
-                        "default": get_default_value(item),
-                        "object": obj.name,
-                        "modifier": modifier.name,
-                        "hidden": True  # Hidden by default — admin must explicitly show each field
-                    }
-                    if hasattr(item, 'min_value'):
-                        input_def["minimum"] = item.min_value
-                    if hasattr(item, 'max_value'):
-                        input_def["maximum"] = item.max_value
-                        
-                    inputs_schema.append(input_def)
-            else:
-                # Blender < 4.0
-                for item in node_group.inputs:
-                    mapped_type = get_type_string(item.type)
-                    if not mapped_type:
-                        continue
-                        
-                    input_def = {
-                        "id": f"{obj.name}::{modifier.name}::{item.identifier}",
-                        "name": item.name,
-                        "type": mapped_type,
-                        "default": get_default_value(item),
-                        "object": obj.name,
-                        "modifier": modifier.name,
-                        "hidden": True  # Hidden by default — admin must explicitly show each field
-                    }
-                    if hasattr(item, 'min_value'):
-                        input_def["minimum"] = item.min_value
-                    if hasattr(item, 'max_value'):
-                        input_def["maximum"] = item.max_value
-                        
-                    inputs_schema.append(input_def)
+            group = modifier.node_group
+            sockets = (item for item in group.interface.items_tree
+                       if item.item_type == "SOCKET" and item.in_out == "INPUT") if hasattr(group, "interface") else group.inputs
+            for socket in sockets:
+                kind = getattr(socket, "socket_type", None) or socket.type
+                mapped = get_type_string(kind)
+                key = socket.identifier
+                if not mapped:
+                    if kind not in ("NodeSocketGeometry", "GEOMETRY"):
+                        skipped.append(f"{obj.name} / {socket.name} ({kind})")
+                    continue
+                if "::" in obj.name or "::" in modifier.name:
+                    raise ValueError("Remove double colons from object and modifier names")
+                if modifier.get(key + "_use_attribute", False):
+                    skipped.append(f"{obj.name} / {socket.name} (attribute)")
+                    continue
+                if hasattr(modifier, "properties") and hasattr(modifier.properties, "inputs"):
+                    value = modifier.properties.inputs[key]["value"]
+                else:
+                    value = modifier.get(key, socket.default_value)
+                if mapped in ("color", "vector"):
+                    value = list(value)
+                entry = dict(id=f"{obj.name}::{modifier.name}::{key}", name=socket.name,
+                             type=mapped, default=value, object=obj.name,
+                             modifier=modifier.name, hidden=True)
+                if mapped in ("float", "integer"):
+                    entry.update(minimum=socket.min_value, maximum=socket.max_value)
+                inputs.append(entry)
+    schema = {"inputs": inputs, "objects": [obj.name for obj in objects], "skipped": skipped,
+              "slotCount": sum(obj.name.startswith("Slot.") for obj in objects) or 1}
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(schema, f, allow_nan=False)
 
-    # Output schema
-    schema = {
-        "inputs": inputs_schema,
-        "objects": [obj.name for obj in bpy.data.objects],
-    }
-
-    
-    with open(output_path, 'w') as f:
-        json.dump(schema, f, indent=2)
-        
-    print(f"Successfully wrote schema to {output_path}")
 
 if __name__ == "__main__":
     argv = sys.argv
