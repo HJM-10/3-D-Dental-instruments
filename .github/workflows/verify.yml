@@ -28,7 +28,7 @@ jobs:
           docker build --target backend -t dnf-backend .
           docker run --rm -e BLENDER_PATH=/missing/blender -v "$PWD/backend/tests:/app/backend/tests:ro" -v "$PWD/templates:/app/templates:ro" dnf-backend python -m tests.blender_smoke
           docker run -d --name split-api -p 127.0.0.1:8001:8000 -e DATABASE_URL=sqlite:////data/test.db -e JWT_SECRET=integration dnf-backend
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8001/health
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:8001/health || { docker logs split-api; exit 1; }
           docker stop split-api
       - name: Check workflows and sample Blender export
         run: |
