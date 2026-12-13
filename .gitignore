@@ -36,6 +36,14 @@ generated/watermark_tmp.png
 backend/uploads/demo/
 
 
+# Runtime artifacts. Existing tracked reference fixtures remain in Git.
+/cache/*.json
+/generated/*.glb
+/generated/tmp*/
+/templates/*/*.blend
+/templates/*/schema.json
+/backend/uploads/
+
 # OS/editor
 .DS_Store
 Thumbs.db

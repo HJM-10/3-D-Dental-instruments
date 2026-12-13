@@ -52,7 +52,7 @@ export default function OrderConfigurationDisplay({ configuration, productId }) 
 
     let displayVal;
     if (typeof raw === 'number') {
-      displayVal = (raw * scaler).toFixed(2) + suffix;
+      displayVal = Number((raw * scaler).toPrecision(7)) + suffix;
     } else {
       displayVal = String(raw);
     }

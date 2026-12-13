@@ -58,6 +58,7 @@ function Customizer({ id }) {
   const [filledSlots, setFilledSlots] = useState({});
   const [slotUrls, setSlotUrls] = useState({});
   const [lightingIntensity, setLightingIntensity] = useState(1.0);
+  const [submitting, setSubmitting] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const generation = useRef(0);
@@ -118,14 +119,18 @@ function Customizer({ id }) {
         );
         let displayVal;
         if (typeof raw === 'number') {
-          displayVal = (raw * scaler).toFixed(2) + suffix;
+          displayVal = Number((raw * scaler).toPrecision(7)) + suffix;
         } else {
           displayVal = String(raw);
         }
-        displaySlots[slotName][input.name] = displayVal;
+        const label = Object.hasOwn(displaySlots[slotName], input.name)
+          ? `${input.name} (${input.id})` : input.name;
+        displaySlots[slotName][label] = displayVal;
       }
     }
     
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await api.post(`/orders/custom`, {
         product_id: parseInt(id),
@@ -138,7 +143,8 @@ function Customizer({ id }) {
       setSelectedSlot(null);
     } catch (err) {
       console.error(err);
-      alert("Failed to submit custom quote.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -239,14 +245,7 @@ function Customizer({ id }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', gap: '2rem', paddingBottom: '3rem' }}>
       {/* Top Section: 3D Viewer & Controls */}
-      <div style={{
-        display: 'flex',
-        flexDirection: 'row',
-        width: '100%',
-        height: '65vh',
-        minHeight: '500px',
-        gap: '1rem',
-      }}>
+      <div className="instrument-workspace">
       <div style={{
         flex: 1,
         position: 'relative',
@@ -336,6 +335,7 @@ function Customizer({ id }) {
             </div>
             {isAdminRole && (
               <button
+                disabled={isUploading}
                 onClick={() => fileInputRef.current?.click()}
                 style={{
                   position: 'absolute', top: '1rem', left: '1rem', zIndex: 20,
@@ -355,7 +355,7 @@ function Customizer({ id }) {
 
       {(schema || isAdminRole) && (
         <div className="card" style={{
-          width: '320px', flexShrink: 0, display: 'flex',
+          minWidth: 0, display: 'flex',
           flexDirection: 'column', height: '100%', overflow: 'hidden', padding: 0,
         }}>
           <div style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border-subtle)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -397,7 +397,7 @@ function Customizer({ id }) {
       </div>
 
       {/* Slot Order Panel Section */}
-      {schema && (
+      {schema && !isAdminRole && (
         <div style={{ flexShrink: 0, marginTop: '1rem' }}>
           <SlotOrderPanel
             schema={schema}
@@ -412,6 +412,7 @@ function Customizer({ id }) {
               });
               if (selectedSlot === slot) setSelectedSlot(null);
             }}
+            isAdding={submitting}
             onProceedToOrder={handleRequestQuote}
           />
         </div>

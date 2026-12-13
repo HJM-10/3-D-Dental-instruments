@@ -57,6 +57,21 @@ with sync_playwright() as pw:
         customer.locator(field).locator("input").fill("0.0038")
         customer.get_by_role("button", name="Preview instrument").click()
     expect(customer.get_by_text("3D Render Error")).to_have_count(0)
+    customer.set_viewport_size({"width": 390, "height": 844})
+    customer.wait_for_function("""() => {
+        const rect = document.querySelector('canvas')?.getBoundingClientRect();
+        return rect && rect.width > 200 && rect.width <= 390 && rect.height > 200;
+    }""")
+    viewer = customer.locator("canvas").bounding_box()
+    assert viewer and viewer["width"] > 200 and viewer["height"] > 200, viewer
+    customer.get_by_role("button", name="#001", exact=True).click()
+    customer.get_by_role("button", name="Add to Slot.001").click()
+    with customer.expect_response(lambda r: r.url.endswith("/orders/custom")) as quote:
+        customer.get_by_role("button", name="Request quote (1)").click()
+    assert quote.value.ok
+    config = quote.value.json()["items"][0]["configuration"]
+    assert config["display_slots"]["Slot.001"]["Spiral Diameter"] == "0.0038"
+    expect(customer.get_by_text("Request Sent Successfully!")).to_be_visible()
     assert not errors, errors
     print("Browser upload, saved visibility and changed preview passed")
     browser.close()

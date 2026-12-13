@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ShoppingCart, X, Plus, Package, ChevronRight } from 'lucide-react';
+import { FileText, X, Plus, Package, ChevronRight } from 'lucide-react';
 import { INSTRUMENT_OPTIONS } from '../instrumentOptions';
 
 const UNIT_SCALERS = {
@@ -44,7 +44,7 @@ function formatParamSummary(params, schema) {
       );
       let displayVal;
       if (typeof raw === 'number') {
-        displayVal = (raw * scaler).toFixed(2) + suffix;
+        displayVal = Number((raw * scaler).toPrecision(7)) + suffix;
       } else if (Array.isArray(raw) && raw.length === 4) {
         // RGBA color
         const hex = raw.slice(0, 3).map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
@@ -285,7 +285,7 @@ export default function SlotOrderPanel({
           <span style={{ fontSize: '14px', fontWeight: '700', color: filledCount > 0 ? 'var(--brand-success)' : 'var(--text-muted)' }}>
             {filledCount} / {slotCount}
           </span>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>drills</span>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>slots</span>
         </div>
       </div>
 
@@ -320,7 +320,7 @@ export default function SlotOrderPanel({
             Order Summary
           </h3>
           <p style={{ margin: '0 0 14px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-            {filledCount} drill{filledCount !== 1 ? 's' : ''} configured — this kit will be added as a single product.
+            {filledCount} instrument{filledCount !== 1 ? 's' : ''} ready for a price review.
           </p>
 
           {/* Slot rows */}
@@ -361,8 +361,8 @@ export default function SlotOrderPanel({
               boxShadow: canOrder ? '0 4px 20px var(--glow-primary)' : 'none',
             }}
           >
-            <ShoppingCart size={18} />
-            {isAdding ? 'Adding to cart...' : `Add Kit to Cart (${filledCount} drill${filledCount !== 1 ? 's' : ''})`}
+            <FileText size={18} />
+            {isAdding ? 'Submitting...' : `Request quote (${filledCount})`}
             {!isAdding && <ChevronRight size={16} />}
           </button>
         </div>

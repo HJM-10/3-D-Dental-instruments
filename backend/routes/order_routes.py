@@ -244,8 +244,8 @@ def create_custom_order(
                     elif unit_key == 'ft': scaler = 3.28084
                     elif unit_key == 'deg': scaler = 57.2957795
                     
-                    if isinstance(raw_val, (int, float)):
-                        display_val = f"{raw_val * scaler:.2f}{suffix}"
+                    if type(raw_val) in (int, float):
+                        display_val = f"{raw_val * scaler:.7g}{suffix}"
                     else:
                         display_val = str(raw_val)
                         
